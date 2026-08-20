@@ -1,0 +1,22 @@
+@import './styles/tokens.css';
+@import './styles/tokens-lang.css';
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg-0);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+.hold {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--s6);
+  text-align: center;
+}
+.hold h1 { font-family: var(--font-prose); font-weight: 600; font-size: var(--fs-7); }
+.hold p { color: var(--text-2); max-width: 52ch; margin-top: var(--s4); }
+.hold .fine { margin-top: var(--s5); font-family: var(--font-code); font-size: var(--fs-1); color: var(--text-3); letter-spacing: 0.08em; }

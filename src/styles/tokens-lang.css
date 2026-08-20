@@ -1,0 +1,14 @@
+/* ── Caravanserai additions — never redefine an inherited token ──────
+   Script font stacks and RTL helpers. check:tokens guards the base file;
+   this file may only ADD. */
+:root {
+  --font-bengali: 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif;
+  --font-arabic: 'Traditional Arabic', 'Segoe UI', 'Arial', sans-serif;
+  --font-hebrew: 'Segoe UI', 'David', 'Arial', sans-serif;
+  /* The Scribe's Road scene tones (additive, scene-only) */
+  --sand-lit: #2a3350;
+  --sand-dark: #141a2e;
+  --lamp: #ffb86b;
+  --gold: #c9a24b;
+}
+[dir='rtl'] { text-align: right; }

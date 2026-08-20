@@ -1,0 +1,69 @@
+# The Caravanserai's turnstile: every check green or nothing deploys.
+# Same discipline as the parent repo. CI is the reviewer.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: types, tests, covenant
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run validate:content
+      - run: npm run check:tokens
+      - run: npm run check:ledger
+      - run: npm run check:contract
+      - run: npm run check:assay
+      - run: npm run check:audio-ledger
+      - run: npm run check:scribe-keys
+
+  browser:
+    name: shaping and layout (headless Chrome)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # Bengali shaping needs the fonts present on the runner.
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core fonts-noto-ui-core fonts-noto-color-emoji fonts-noto-cjk fonts-noto-unhinted || sudo apt-get install -y fonts-noto
+      - run: sudo apt-get install -y fonts-noto-bengali || true
+      - name: Locate Chrome
+        run: echo "CHROME_PATH=$(which google-chrome || which chromium-browser || which chromium)" >> "$GITHUB_ENV"
+      - run: npm run check:shaping
+      - run: npm run build
+      - run: npm run check:rtl-layout
+      - name: Upload site artifact
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    name: deploy to Pages
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    needs: [checks, browser]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
