@@ -10,5 +10,19 @@
   --sand-dark: #141a2e;
   --lamp: #ffb86b;
   --gold: #c9a24b;
+  /* The Scribe's Road palette (additive, from c-scribe.html): desert night,
+     lapis page, earned gold, vermilion rubrics, cream ink. */
+  --sr-night: #070b16;
+  --sr-lapis: #121a38;
+  --sr-lapis-deep: #0d1329;
+  --sr-verm: #c25634;
+  --sr-verm-bright: #dd7a52;
+  --sr-gold: #cda14b;
+  --sr-gold-hi: #f4e3ae;
+  --sr-gold-dim: #8a6a2c;
+  --sr-cream: #ecdfc4;
+  --sr-cream-dim: #c2b494;
+  --sr-skytext: #c9d4ea;
+  --font-scribe: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 [dir='rtl'] { text-align: right; }

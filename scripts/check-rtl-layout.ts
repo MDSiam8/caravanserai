@@ -23,7 +23,7 @@ const problems: string[] = []
 try {
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] })
   const page = await browser.newPage()
-  const routes = ['/', '/#/compass', '/#/sky']
+  const routes = ['/', '/#/compass', '/#/sky', '/#/night/bn/bn-n01']
   for (const route of routes) {
     await page.goto('http://localhost:4517' + route, { waitUntil: 'domcontentloaded', timeout: 30000 })
     await new Promise((r) => setTimeout(r, 1200))

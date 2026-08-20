@@ -2,8 +2,11 @@
  * check:shaping — the scripts render shaped, in our font stacks, no tofu.
  * Drives headless Chrome over a generated harness containing every ledger
  * string plus a per-script battery of known shaping traps, and proves:
- *  1. no tofu: each string's rendered width differs from a string of U+25A1
- *     boxes of the same cluster count in the same style;
+ *  1. no tofu: each string's rendered pixels differ from a "notdef twin" —
+ *     the same string with every non-space code point replaced by a
+ *     guaranteed-unmapped char (U+F0101). All unmapped chars in one style
+ *     render the identical .notdef bitmap (probed: three different unmapped
+ *     chars diff by 0 pixels), so tofu === twin while real glyphs diverge;
  *  2. shaping is live where the script requires it: for Bengali, a conjunct
  *     renders NARROWER than its unjoined parts laid side by side (ligature
  *     formed); for Arabic (later phases), joined text is narrower than
@@ -48,7 +51,8 @@ for (const script of used) {
   for (const s of new Set(strings)) {
     const id = `c${i++}`
     cases.push({ id, script, text: s })
-    html += `<span id="${id}" style="font-family:${b.stack}">${s}</span><span id="${id}t" style="font-family:${b.stack}">${'□'.repeat([...s].length)}</span><br>`
+    const twin = [...s].map((ch) => (/\s/.test(ch) ? ch : '\u{F0101}')).join('')
+    html += `<span id="${id}" style="font-family:${b.stack}">${s}</span><span id="${id}t" style="font-family:${b.stack}">${twin}</span><br>`
   }
   if (b.conjunct) {
     html += `<span id="j-${script}" style="font-family:${b.stack}">${b.conjunct.joined}</span>`
@@ -63,12 +67,39 @@ await page.goto('file:///' + process.cwd().replace(/\\/g, '/') + '/scripts/_shap
 await new Promise((r) => setTimeout(r, 400))
 
 const problems: string[] = []
+/* Tofu detection by PIXELS against the notdef twin: tofu renders the same
+   .notdef glyph the twin does (bitmap-identical), real glyphs diverge. The
+   earlier width heuristic false-positived on glyphs whose advance coincides
+   with a box advance (র, চ, …) — caught by a builder who rightly refused to
+   paper over it — and a U+25A1 pixel comparison failed the other way,
+   passing genuine tofu. This is the version both probes agree on. */
 for (const c of cases) {
-  const w = await page.evaluate(`(function(){var a=document.getElementById('${c.id}'),b=document.getElementById('${c.id}t');return JSON.stringify([a.getBoundingClientRect().width, b.getBoundingClientRect().width])})()`)
-  const [real, tofu] = JSON.parse(w as string)
-  if (real === 0) problems.push(`${c.script}: "${c.text}" rendered at zero width`)
-  else if (Math.abs(real - tofu) < 0.5 && c.text.trim().length > 0)
-    problems.push(`${c.script}: "${c.text}" renders exactly like tofu boxes — glyphs missing`)
+  const verdict = await page.evaluate(`(function(){
+    var a = document.getElementById('${c.id}');
+    var b = document.getElementById('${c.id}t');
+    var st = getComputedStyle(a);
+    function draw(text){
+      var cv = document.createElement('canvas');
+      cv.width = 320; cv.height = 64;
+      var x = cv.getContext('2d');
+      x.font = '40px ' + st.fontFamily;
+      x.fillStyle = '#000';
+      x.textBaseline = 'middle';
+      x.fillText(text, 4, 32);
+      return x.getImageData(0, 0, 320, 64).data;
+    }
+    var A = draw(a.textContent), B = draw(b.textContent);
+    var inkA = 0, diff = 0;
+    for (var i = 3; i < A.length; i += 4) {
+      if (A[i] > 16) inkA++;
+      if (Math.abs(A[i] - B[i]) > 16) diff++;
+    }
+    return JSON.stringify({ inkA: inkA, diff: diff, w: a.getBoundingClientRect().width });
+  })()`)
+  const { inkA, diff, w } = JSON.parse(verdict as string)
+  if (w === 0 || inkA === 0) problems.push(`${c.script}: "${c.text}" rendered no ink at all`)
+  else if (diff < Math.max(24, inkA * 0.05))
+    problems.push(`${c.script}: "${c.text}" renders pixel-identical to tofu boxes — glyphs missing (ink ${inkA}, diff ${diff})`)
 }
 for (const script of used) {
   const b = BATTERY[script]

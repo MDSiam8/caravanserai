@@ -28,7 +28,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run validate:content
+      # The parent repo is private: without this optional secret, check:tokens
+      # verifies against the committed lock; with it, it byte-diffs the true
+      # canonical. Dev machines with the sibling checkout always do the latter.
       - run: npm run check:tokens
+        env:
+          TOKENS_SOURCE_TOKEN: ${{ secrets.TOKENS_SOURCE_TOKEN }}
       - run: npm run check:ledger
       - run: npm run check:contract
       - run: npm run check:assay

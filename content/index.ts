@@ -6,7 +6,8 @@
  * first commit.
  */
 import type { Track } from './types'
+import { bangla } from './bangla'
 
-export const tracks: Track[] = []
+export const tracks: Track[] = [bangla]
 
 export const trackById = (id: string) => tracks.find((t) => t.id === id)

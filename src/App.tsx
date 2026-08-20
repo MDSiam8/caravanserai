@@ -1,38 +1,46 @@
-import { Route, Routes } from 'react-router-dom'
-
 /**
- * Guards-first scaffold. These holds are placeholders the layout guard can
- * drive; the Scribe's Road shell, the Compass, and the sky replace them as
- * the vertical slice lands. Copy here obeys the laws: honest, no promises
- * the Proof cannot check.
+ * The Caravanserai's roads. The Scribe's Road shell replaced the
+ * guards-first placeholders: the landing scene is the front door, the
+ * Compass places and contracts, the Sky holds the earned light, and each
+ * built night is a room of its own (NightPage, from the mechanics suite).
  */
-function Hold({ title, line }: { title: string; line: string }) {
+import { Link, Route, Routes } from 'react-router-dom'
+import { Landing } from './pages/Landing'
+import { CompassPage } from './pages/Compass'
+import { SkyPage } from './pages/Sky'
+import { NightPage } from './pages/NightPage'
+import { MsFrame } from './scene/frame'
+
+function NotFound() {
   return (
-    <main className="hold">
-      <div>
-        <h1>{title}</h1>
-        <p>{line}</p>
-        <p className="fine">LANGUAGES.SIAMACADEMY.ORG · GUARDS BEFORE CONTENT</p>
+    <div className="sroad">
+      <div className="pagecol">
+        <div className="panel">
+          <MsFrame />
+          <p className="rubric">off the map</p>
+          <h2>This road is not drawn yet</h2>
+          <p className="prose" style={{ textAlign: 'center' }}>
+            Nothing lives at this address. The caravan knows the way back.
+          </p>
+          <div className="stepnav">
+            <Link className="goldbtn" to="/">
+              Return to the caravanserai
+            </Link>
+          </div>
+        </div>
       </div>
-    </main>
+    </div>
   )
 }
 
 export function App() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <Hold
-            title="The Caravanserai"
-            line="Four scripts, thirty nights, thirty honest minutes a night. The inn is being built, and its checks were built first. Free today."
-          />
-        }
-      />
-      <Route path="/compass" element={<Hold title="The Skill Compass" line="Five skills, placed separately, verified kindly. Arriving with the first track." />} />
-      <Route path="/sky" element={<Hold title="The Sky" line="One star per promise, none lit until earned. Arriving with the first track." />} />
-      <Route path="*" element={<Hold title="The Caravanserai" line="This road is not drawn yet." />} />
+      <Route path="/" element={<Landing />} />
+      <Route path="/compass" element={<CompassPage />} />
+      <Route path="/sky" element={<SkyPage />} />
+      <Route path="/night/:trackId/:nightId" element={<NightPage />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

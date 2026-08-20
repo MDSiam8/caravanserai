@@ -1,0 +1,320 @@
+/* ── The mechanics: Ear, Scribe, Decoder, Meaning ─────────────────────
+   One deliberate choice per surface, nameable in a sentence:
+   - The Scribe's input hangs from a strong TOP rule, the matra, because
+     Bengali letters hang from their headline; the line the learner writes
+     on is the line the script actually uses.
+   - The keyboard is a map of the road so far: one row per night, each row
+     carrying its faint night number, so the board itself shows how much
+     script the learner owns.
+   - The trace slate is a slate: darker than the page, no border, ink only.
+   All type on the mechanics is 15px or larger (fs-3 and up). Glow appears
+   only on :focus-visible, per the glow contract. */
+
+.mech {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  font-size: var(--fs-3);
+  line-height: var(--lh-ui);
+}
+
+.mech :focus-visible {
+  outline: none;
+  box-shadow: var(--glow-focus);
+}
+
+.mech-lead {
+  color: var(--text-2);
+  font-size: var(--fs-3);
+  max-width: var(--measure);
+}
+
+/* Honest pending panels: a ledger note, not an error. */
+.pending-note {
+  background: var(--glass-bg);
+  border-left: 3px solid var(--cyan);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  padding: var(--pad-card-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: var(--measure);
+}
+.pending-note p { color: var(--text-2); font-size: var(--fs-3); }
+.pending-tag {
+  font-family: var(--font-code);
+  font-size: var(--fs-3);
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+}
+.roman {
+  font-family: var(--font-code);
+  font-size: var(--fs-4);
+  color: var(--text-1);
+}
+
+/* ── Options (radiogroup) ────────────────────────────────────────────── */
+.optgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  text-align: left;
+  background: var(--bg-2);
+  color: var(--text-1);
+  border: none;
+  border-radius: var(--r-md);
+  padding: var(--pad-btn-lg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-3);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease-out);
+}
+.opt:hover:not(:disabled) { background: var(--bg-4); }
+.opt:disabled { cursor: default; opacity: 0.75; }
+.opt-dot {
+  flex: none;
+  width: var(--s3);
+  height: var(--s3);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 2px var(--text-3);
+  transition: box-shadow var(--t-fast) var(--ease-out);
+}
+.opt-picked { background: var(--bg-3); }
+.opt-picked .opt-dot { box-shadow: inset 0 0 0 4px var(--indigo); }
+.opt-script .opt-text {
+  font-family: var(--font-bengali);
+  font-size: var(--fs-6);
+  line-height: var(--lh-heading);
+}
+
+/* ── The run pips (streak within the exercise) ───────────────────────── */
+.streak {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-2);
+}
+.pip {
+  width: var(--s2);
+  height: var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--bg-4);
+  transition: background var(--t-fast) var(--ease-out);
+}
+.pip-earned { background: var(--amber); }
+.streak-word { font-size: var(--fs-3); }
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.btn {
+  align-self: flex-start;
+  background: var(--indigo-deep);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: var(--pad-btn-lg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter var(--t-fast) var(--ease-out);
+}
+.btn:hover:not(:disabled) { filter: brightness(1.12); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-quiet {
+  background: var(--bg-3);
+  color: var(--text-1);
+}
+.btn-recording { background: var(--rose); color: var(--on-rose); }
+.mech-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
+}
+
+/* ── Verdicts ────────────────────────────────────────────────────────── */
+.verdict {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  padding: var(--pad-card-sm);
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  font-size: var(--fs-3);
+}
+.verdict-pass { border-left: 3px solid var(--leaf); background: rgba(126, 232, 162, 0.07); }
+.verdict-fail { border-left: 3px solid var(--rose); background: rgba(255, 126, 157, 0.07); }
+.verdict p { color: var(--text-1); }
+.reply {
+  color: var(--text-2);
+  border-top: 1px dashed var(--glass-border);
+  padding-top: var(--s2);
+}
+.diff-glyph {
+  font-family: var(--font-bengali);
+  font-size: var(--fs-6);
+  line-height: var(--lh-heading);
+}
+
+/* ── The Scribe ──────────────────────────────────────────────────────── */
+.model {
+  font-family: var(--font-bengali);
+  font-size: var(--fs-7);
+  line-height: var(--lh-heading);
+  color: var(--text-1);
+}
+.write-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  color: var(--text-2);
+  font-size: var(--fs-3);
+}
+.write {
+  /* The matra: the strong rule sits on TOP, where Bengali letters hang. */
+  border: none;
+  border-top: 3px solid var(--indigo);
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
+  background: var(--bg-2);
+  color: var(--text-1);
+  font-family: var(--font-bengali);
+  font-size: var(--fs-6);
+  line-height: var(--lh-heading);
+  padding: var(--s3) var(--s4);
+  width: 100%;
+  max-width: var(--measure);
+}
+.write:disabled { opacity: 0.7; }
+
+.trace { display: flex; flex-direction: column; gap: var(--s3); }
+.slate {
+  position: relative;
+  height: 240px;
+  background: var(--sand-dark);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  max-width: var(--measure);
+}
+.slate canvas { position: absolute; inset: 0; }
+.slate-ink { color: var(--indigo); touch-action: none; cursor: crosshair; }
+
+/* ── The keyboard: the road so far, one row per night ────────────────── */
+.kbd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  background: var(--glass-bg);
+  border-radius: var(--r-lg);
+  padding: var(--pad-card-sm);
+  max-width: var(--measure);
+}
+.kbd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.kbd-night {
+  flex: none;
+  width: var(--s5);
+  font-family: var(--font-code);
+  font-size: var(--fs-3);
+  color: var(--text-3);
+  text-align: center;
+}
+.kbd-key {
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  color: var(--text-1);
+  font-family: var(--font-bengali);
+  font-size: var(--fs-5);
+  line-height: var(--lh-heading);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease-out);
+}
+.kbd-key:hover { background: var(--bg-4); }
+.kbd-sign { color: var(--cyan); }
+.kbd-space, .kbd-back {
+  font-family: var(--font-code);
+  font-size: var(--fs-3);
+  color: var(--text-2);
+  padding: 0 var(--s4);
+}
+.kbd-space { flex: 1; max-width: 220px; }
+
+/* ── The Decoder ─────────────────────────────────────────────────────── */
+.read-line {
+  font-family: var(--font-bengali);
+  font-size: var(--fs-7);
+  line-height: 1.6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: baseline;
+}
+.read-target { color: var(--text-1); }
+.reference, .take {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  border-top: 1px dashed var(--glass-border);
+  padding-top: var(--s4);
+}
+.listener {
+  background: var(--glass-bg-strong);
+  border-radius: var(--r-lg);
+  padding: var(--pad-card);
+}
+.listener-title {
+  font-family: var(--font-prose);
+  font-size: var(--fs-6);
+  font-weight: 600;
+}
+.word {
+  border: none;
+  background: var(--bg-2);
+  color: var(--text-1);
+  border-radius: var(--r-sm);
+  padding: var(--s1) var(--s3);
+  font-family: var(--font-bengali);
+  font-size: var(--fs-7);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease-out);
+}
+.word-missed {
+  background: rgba(255, 126, 157, 0.18);
+  color: var(--rose);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+/* ── Hints ───────────────────────────────────────────────────────────── */
+.hints { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
+.hint {
+  color: var(--text-2);
+  font-size: var(--fs-3);
+  border-left: 3px solid var(--glass-border-bright);
+  padding-left: var(--s3);
+  max-width: var(--measure);
+}
+
+.mech-done { font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mech *, .kbd * { transition: none !important; animation: none !important; }
+}

@@ -173,6 +173,8 @@ export interface Track {
    */
   contracts: ContractTemplate[]
   proofBank: ProofItem[]
+  /** Placement assays for this track's compass claims (check:assay). */
+  assays?: AssaySpec[]
 }
 
 export interface ContractTemplate {

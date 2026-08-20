@@ -43,8 +43,13 @@ When this file and a spec disagree, the spec wins; when specs disagree,
 7. **Voice**: plain, warm, short sentences. No em-dashes in learner-facing
    copy. No emoji. Whimsical without kitsch.
 8. **Design**: the Midnight Atelier tokens are vendored verbatim in
-   `src/styles/tokens.css` and guarded by `check:tokens` against the parent's
-   canonical copy. Additions live in `tokens-lang.css` and never redefine an
+   `src/styles/tokens.css` and guarded by `check:tokens` in two layers: the
+   committed lock (`src/styles/tokens.lock`, sha256) everywhere, and a
+   byte-diff against the parent's canonical copy wherever it is reachable —
+   the sibling checkout on dev machines, or CI if a `TOKENS_SOURCE_TOKEN`
+   secret is ever added (the parent repo is private, so anonymous CI cannot
+   fetch it). Re-vendoring means updating file and lock in the same commit.
+   Additions live in `tokens-lang.css` and never redefine an
    inherited token. The design language is The Scribe's Road
    (`SiamAcademy/experiments/caravanserai/c-scribe.html`): desert night,
    letterform constellations, the illuminated page as the content surface.
