@@ -93,7 +93,12 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
 
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)')
   let reduced = RM.matches
-  const DPR = Math.min(window.devicePixelRatio || 1, 2)
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5)
+
+  /* One unified parallax shift for the whole static composite. */
+  const USHIFT = 10
+  const SPADX = 12
+  const SPADY = 6
 
   let W = 0
   let H = 0
@@ -116,10 +121,25 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
   let ty = 0
   let T = 0
   let lastTs = 0
+  let acc = 0
   let raf = 0
   let running = false
   let hidden = document.hidden
+  let offscreen = false
   let destroyed = false
+  let staticC: HTMLCanvasElement | null = null
+  let hostLeft = 0
+  let hostTop = 0
+  let hostW = 1
+  let hostH = 1
+
+  function cacheHostRect(): void {
+    const r = host.getBoundingClientRect()
+    hostLeft = r.left + window.scrollX
+    hostTop = r.top + window.scrollY
+    hostW = r.width || 1
+    hostH = r.height || 1
+  }
 
   function makeRidge(w: number, base: number, amp: number, cycles: number, rnd: () => number): Float32Array {
     const p1 = rnd() * 6.283
@@ -299,10 +319,11 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       for (const fl of flares) drawFlare(g, fl.x, fl.y, fl.r, fl.f, 0.85, false)
     }
 
-    /* the crescent moon: small, high, out of the letters' way */
+    /* the crescent moon: small, high, out of the letters' way — and now
+       also below the road line, which floats over the top of the scene */
     const narrow = W < 760
-    const mx = narrow ? 0.5 * w : 0.045 * w
-    const my = narrow ? 0.045 * h : 0.1 * h
+    const mx = narrow ? 0.5 * w : 0.055 * w
+    const my = narrow ? 0.085 * h : 0.17 * h
     const mr = narrow ? 13 : 17
     const halo = g.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 6)
     halo.addColorStop(0, 'rgba(190,210,255,0.20)')
@@ -516,7 +537,8 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     })
   }
 
-  function drawConstellations(g: CanvasRenderingContext2D, t: number, ox: number, oy: number): void {
+  /** The static part (halos + glyph images), baked once into the composite. */
+  function bakeConstellationsInto(g: CanvasRenderingContext2D, ox: number, oy: number): void {
     for (const spec of SCENE_TRACKS) {
       const c = CONST[spec.id]
       if (!c) continue
@@ -542,11 +564,18 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       }
       g.drawImage(c.norm, x, y, c.gw, c.gh)
       if (c.lit) g.drawImage(c.litc, x, y, c.gw, c.gh)
-      if (!reduced) {
-        for (const tw of c.twinkles) {
-          const al = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * tw.sp + tw.ph))
-          drawStarDot(g, ox + tw.x, oy + tw.y, 1.0, al * (c.lit ? 1 : 0.8))
-        }
+    }
+  }
+
+  /** The live part: only the handful of twinkling anchor stars. */
+  function drawConstTwinkles(g: CanvasRenderingContext2D, t: number, ox: number, oy: number): void {
+    if (reduced) return
+    for (const spec of SCENE_TRACKS) {
+      const c = CONST[spec.id]
+      if (!c) continue
+      for (const tw of c.twinkles) {
+        const al = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * tw.sp + tw.ph))
+        drawStarDot(g, ox + tw.x, oy + tw.y, 1.0, al * (c.lit ? 1 : 0.8))
       }
     }
   }
@@ -675,11 +704,12 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
   }
 
   /* ---------- the caravanserai's warm windows ---------- */
-  function drawSerai(g: CanvasRenderingContext2D, t: number): void {
+  /** Static base: glow, lamplight pool, silhouette, doorway. Baked once. */
+  function drawSeraiBase(g: CanvasRenderingContext2D): void {
     if (!serai) return
     const x = serai.x
     const y = serai.y
-    const warm = reduced ? 0.62 : 0.92 + 0.08 * Math.sin(t * 2.4)
+    const warm = reduced ? 0.62 : 0.92
     const gl = g.createRadialGradient(x, y - 14, 5, x, y - 14, 200)
     gl.addColorStop(0, 'rgba(255,170,80,' + (0.3 * warm).toFixed(3) + ')')
     gl.addColorStop(0.35, 'rgba(255,152,62,' + (0.11 * warm).toFixed(3) + ')')
@@ -719,6 +749,16 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     g.lineTo(-1, 1)
     g.closePath()
     g.fill()
+    g.restore()
+  }
+
+  /** Live part: only the three flickering windows, cheap fillRects. */
+  function drawSeraiWindows(g: CanvasRenderingContext2D, t: number): void {
+    if (!serai) return
+    const warm = reduced ? 0.62 : 0.92 + 0.08 * Math.sin(t * 2.4)
+    g.save()
+    g.translate(serai.x, serai.y)
+    g.scale(1.3, 1.3)
     let wf = 0.75 * warm * (reduced ? 1 : 0.9 + 0.1 * Math.sin(t * 3.1))
     g.fillStyle = 'rgba(255,190,110,' + wf.toFixed(3) + ')'
     g.fillRect(-24, -10, 2.4, 3.4)
@@ -933,7 +973,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     }
   }
 
-  function drawParticles(g: CanvasRenderingContext2D, t: number): void {
+  function drawParticles(g: CanvasRenderingContext2D, t: number, shiftX: number, shiftY: number): void {
     for (const p of particles) {
       const L = layers[p.l]
       const cyc = ((t + p.t0) % p.life) / p.life
@@ -941,7 +981,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       const y = ridgeAt(L, x) - 1 - Math.sin(p.ph + cyc * 6.283) * 2
       const a = Math.sin(cyc * 3.1416) * 0.13
       g.save()
-      g.translate(-L.padX + px * L.shift, -L.padY + py * L.shift * 0.45)
+      g.translate(shiftX - L.padX, shiftY - L.padY)
       g.strokeStyle = 'rgba(208,222,255,' + a.toFixed(3) + ')'
       g.lineWidth = 0.8
       g.beginPath()
@@ -971,21 +1011,55 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     g.fillRect(lx - 240, top - 248, 480, 300)
   }
 
+  /* ---------- the static composite ----------
+   * Sky, constellations, dunes, serai base, and desk light, flattened into
+   * one offscreen canvas rebuilt only on resize (or font arrival). Per frame
+   * that single image pans by one unified parallax offset; only the truly
+   * live elements (twinkles, flares, meteor, caravan, windows, sand) are
+   * drawn on top. */
+  function buildStatic(): void {
+    if (!sky) return
+    const w = W + SPADX * 2
+    const h = H + SPADY * 2
+    const c = document.createElement('canvas')
+    c.width = Math.ceil(w * DPR)
+    c.height = Math.ceil(h * DPR)
+    const g = c.getContext('2d')
+    if (!g) return
+    g.scale(DPR, DPR)
+    g.translate(SPADX, SPADY)
+    g.fillStyle = '#04060f'
+    g.fillRect(-SPADX, -SPADY, w, h)
+    g.drawImage(sky.c, -sky.padX, -sky.padY, sky.c.width / DPR, sky.c.height / DPR)
+    bakeConstellationsInto(g, -sky.padX, -sky.padY)
+    for (let i = 0; i < layers.length; i++) {
+      const L = layers[i]
+      if (!L) continue
+      g.drawImage(L.c, -L.padX, -L.padY, L.c.width / DPR, L.c.height / DPR)
+      if (i === SERAI_LAYER) {
+        g.save()
+        g.translate(-L.padX, -L.padY)
+        drawSeraiBase(g)
+        g.restore()
+      }
+    }
+    drawDeskLight(g)
+    staticC = c
+  }
+
   /* ---------- composite ---------- */
   function render(t: number): void {
-    if (!sky || !sctx) return
+    if (!staticC || !sky || !sctx) return
+    const shiftX = px * USHIFT
+    const shiftY = py * USHIFT * 0.45
     sctx.setTransform(DPR, 0, 0, DPR, 0, 0)
-    sctx.fillStyle = '#04060f'
-    sctx.fillRect(0, 0, W, H)
-    let ox: number, oy: number
+    sctx.drawImage(staticC, -SPADX + shiftX, -SPADY + shiftY, staticC.width / DPR, staticC.height / DPR)
 
-    ox = -sky.padX + px * sky.shift
-    oy = -sky.padY + py * sky.shift * 0.45
-    sctx.drawImage(sky.c, ox, oy, sky.c.width / DPR, sky.c.height / DPR)
-
+    const skyOx = shiftX - sky.padX
+    const skyOy = shiftY - sky.padY
     if (!reduced) {
       sctx.save()
-      sctx.translate(ox, oy)
+      sctx.translate(skyOx, skyOy)
       for (const tw of twinkles) {
         drawStarDot(sctx, tw.x, tw.y, tw.r, tw.a * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * tw.sp + tw.ph))))
       }
@@ -1019,39 +1093,49 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       sctx.restore()
     }
 
-    drawConstellations(sctx, t, ox, oy)
+    drawConstTwinkles(sctx, t, skyOx, skyOy)
 
-    for (let i = 0; i < layers.length; i++) {
-      const L = layers[i]
-      ox = -L.padX + px * L.shift
-      oy = -L.padY + py * L.shift * 0.45
-      sctx.drawImage(L.c, ox, oy, L.c.width / DPR, L.c.height / DPR)
-      if (i === SERAI_LAYER) {
-        sctx.save()
-        sctx.translate(ox, oy)
-        drawSerai(sctx, t)
-        sctx.restore()
-      }
-      if (i === CARAVAN_LAYER) {
-        sctx.save()
-        sctx.translate(ox, oy)
-        drawCaravanLine(sctx, t, reduced)
-        sctx.restore()
-      }
+    const L2 = layers[SERAI_LAYER]
+    if (L2) {
+      sctx.save()
+      sctx.translate(shiftX - L2.padX, shiftY - L2.padY)
+      drawSeraiWindows(sctx, t)
+      sctx.restore()
     }
-    if (!reduced) drawParticles(sctx, t)
-    drawDeskLight(sctx)
+    const L3 = layers[CARAVAN_LAYER]
+    if (L3) {
+      sctx.save()
+      sctx.translate(shiftX - L3.padX, shiftY - L3.padY)
+      drawCaravanLine(sctx, t, reduced)
+      sctx.restore()
+    }
+    if (!reduced) drawParticles(sctx, t, shiftX, shiftY)
   }
 
-  /* ---------- frame loop ---------- */
+  /* ---------- frame loop ----------
+   * Ambient motion reads the same at ~30fps, so frames only render once
+   * 33ms have accumulated; all animation math is dt-based, so cadence does
+   * not change speed. A root 'still' class (the pause control) skips drawing
+   * without tearing the loop down. */
   function frame(ts: number): void {
     raf = requestAnimationFrame(frame)
-    if (!lastTs) lastTs = ts
-    const dt = Math.min((ts - lastTs) / 1000, 0.05)
+    if (!lastTs) {
+      lastTs = ts
+      return
+    }
+    acc += ts - lastTs
     lastTs = ts
+    if (acc < 33) return
+    if (document.documentElement.classList.contains('still')) {
+      acc = 0
+      return
+    }
+    const dt = Math.min(acc / 1000, 0.05)
+    acc = 0
     T += dt
-    px += (tx - px) * 0.055
-    py += (ty - py) * 0.055
+    const ease = 1 - Math.pow(0.945, dt * 60)
+    px += (tx - px) * ease
+    py += (ty - py) * ease
     const L = layers[CARAVAN_LAYER]
     for (const u of caravan) {
       u.x += dt * 7
@@ -1060,9 +1144,10 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     render(T)
   }
   function startLoop(): void {
-    if (running || reduced || hidden || destroyed) return
+    if (running || reduced || hidden || offscreen || destroyed) return
     running = true
     lastTs = 0
+    acc = 0
     raf = requestAnimationFrame(frame)
   }
   function stopLoop(): void {
@@ -1075,6 +1160,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     W = host.clientWidth
     H = host.clientHeight
     if (W < 10 || H < 10) return
+    cacheHostRect()
     canvas.width = Math.ceil(W * DPR)
     canvas.height = Math.ceil(H * DPR)
     msRect = { x: manuscript.offsetLeft, y: manuscript.offsetTop, w: manuscript.offsetWidth }
@@ -1085,6 +1171,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     for (let i = 0; i < LCFG.length; i++) buildLayer(i)
     buildCaravan()
     buildParticles()
+    buildStatic()
     render(T)
   }
 
@@ -1096,6 +1183,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       const w2 = host.clientWidth
       const h2 = host.clientHeight
       if (w2 === W && Math.abs(h2 - H) < 60) {
+        cacheHostRect()
         render(T)
         return
       }
@@ -1106,9 +1194,10 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
   }
   const onPointerMove = (e: PointerEvent) => {
     if (reduced) return
-    const r = host.getBoundingClientRect()
-    tx = ((e.clientX - r.left) / r.width - 0.5) * 2
-    ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.min(r.height, window.innerHeight) - 0.5) * 2))
+    /* page-space math against the rect cached on mount/resize: no
+     * getBoundingClientRect on the pointermove hot path */
+    tx = ((e.pageX - hostLeft) / hostW - 0.5) * 2
+    ty = Math.max(-1, Math.min(1, ((e.pageY - hostTop) / Math.min(hostH, window.innerHeight) - 0.5) * 2))
   }
   const onPointerLeave = () => {
     tx = 0
@@ -1126,6 +1215,18 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     if (!reduced) startLoop()
   }
 
+  /* stop the loop entirely while the hero is under 1% visible */
+  const io = new IntersectionObserver(
+    (entries) => {
+      const e = entries[entries.length - 1]
+      offscreen = !(e.isIntersecting && e.intersectionRatio >= 0.01)
+      if (offscreen) stopLoop()
+      else startLoop()
+    },
+    { threshold: [0, 0.01] }
+  )
+  io.observe(host)
+
   window.addEventListener('resize', onResize)
   host.addEventListener('pointermove', onPointerMove)
   host.addEventListener('pointerleave', onPointerLeave)
@@ -1137,6 +1238,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     void document.fonts.ready.then(() => {
       if (destroyed || !W) return
       buildConstellations()
+      buildStatic()
       if (!running) render(T)
     })
   }
@@ -1148,6 +1250,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     destroy() {
       destroyed = true
       stopLoop()
+      io.disconnect()
       window.clearTimeout(resizeTimer)
       window.removeEventListener('resize', onResize)
       host.removeEventListener('pointermove', onPointerMove)

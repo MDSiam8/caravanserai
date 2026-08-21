@@ -23,6 +23,11 @@
   --sr-cream: #ecdfc4;
   --sr-cream-dim: #c2b494;
   --sr-skytext: #c9d4ea;
+  /* promoted from recurring raw values in scribe-road.css */
+  --sr-ink: #1b1405; /* dark ink on a gilded ground */
+  --sr-road-dim: #7e90b8; /* quiet way-signs: walk on, crumbs, the pause */
+  --sr-cream-hi: #f6ecd4; /* emphasis inside cream prose */
+  --sr-focus: rgba(125, 150, 255, 0.8); /* focus ring, readable on gold via the dark inner ring */
   --font-scribe: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 [dir='rtl'] { text-align: right; }

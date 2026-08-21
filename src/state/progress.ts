@@ -36,6 +36,13 @@ export interface SignedContract {
   signedOn: string
   /** The promise lines exactly as shown at signing — the learner's copy. */
   promises: string[]
+  /**
+   * Earlier signings for this track, oldest first. A learner who walks the
+   * compass again signs a NEW dated contract; the one it replaces is kept
+   * here as a record, never silently discarded. Appended optional field —
+   * absent on every contract signed before re-walking existed.
+   */
+  archived?: { templateId: string; signedOn: string; promises: string[] }[]
 }
 
 /**
@@ -58,6 +65,12 @@ export interface NightCompletion {
   completedAt: string
   /** Honest minutes actually spent, accumulated across sittings. */
   minutes: number
+  /**
+   * Blocks the learner deferred in the MOST RECENT sitting (no microphone,
+   * no privacy, no voice). A deferred night is honest about being partial;
+   * a later sitting that defers nothing clears this.
+   */
+  deferredBlockIds?: string[]
 }
 
 export interface ScoresheetItem {
@@ -72,11 +85,6 @@ export interface Scoresheet {
   items: Record<string, ScoresheetItem>
 }
 
-export interface LangSettings {
-  reducedAudio: boolean
-  listenerModeEnabled: boolean
-}
-
 /** The persisted data half of the store — what migrate receives and returns. */
 export interface LangProgressData {
   /** trackId → compass. */
@@ -89,7 +97,6 @@ export interface LangProgressData {
   nights: Record<string, Record<string, NightCompletion>>
   /** trackId → sheetId → gate/proof scoresheet. */
   sheets: Record<string, Record<string, Scoresheet>>
-  settings: LangSettings
 }
 
 interface LangProgressState extends LangProgressData {
@@ -104,8 +111,13 @@ interface LangProgressState extends LangProgressData {
    * one day. Either way the star STAYS lit — wavering is a nudge, not a fine.
    */
   reviewStar: (trackId: string, ledgerId: string, pass: boolean) => void
-  /** Record a finished night. Touches nights only — never any star. */
-  completeNight: (trackId: string, nightId: string, minutes: number) => void
+  /**
+   * Record a finished night. Touches nights only — never any star. The
+   * optional deferredBlockIds names the blocks this sitting set aside;
+   * omitted or empty means the sitting deferred nothing, which clears any
+   * deferral from an earlier sitting.
+   */
+  completeNight: (trackId: string, nightId: string, minutes: number, deferredBlockIds?: string[]) => void
   recordScore: (
     trackId: string,
     sheetId: string,
@@ -114,7 +126,6 @@ interface LangProgressState extends LangProgressData {
     pass: boolean,
     verification: Verification
   ) => void
-  setSettings: (patch: Partial<LangSettings>) => void
 }
 
 /* ── Verification guard (law 6) ──────────────────────────────────────── */
@@ -127,6 +138,18 @@ function assertVerification(v: Verification): void {
       `A star lights only under a verification class (machine, listener, self); got "${String(v)}".`
     )
   }
+}
+
+/**
+ * Strength order for re-lighting (law 6): machine grading outranks a
+ * listener, a listener outranks self-attestation. A star keeps the
+ * STRONGEST class it has ever earned — a machine-graded star reviewed later
+ * by self-attestation stays machine-graded; the schedule still updates.
+ */
+const CLASS_RANK: Record<Verification, number> = { machine: 3, listener: 2, self: 1 }
+
+export function strongerVerification(a: Verification, b: Verification): Verification {
+  return CLASS_RANK[b] > CLASS_RANK[a] ? b : a
 }
 
 /* ── SRS ladder ──────────────────────────────────────────────────────── */
@@ -153,10 +176,6 @@ export function starStatus(star: StarState | undefined, now: number = Date.now()
 
 /* ── Migration ───────────────────────────────────────────────────────── */
 
-export function defaultSettings(): LangSettings {
-  return { reducedAudio: false, listenerModeEnabled: false }
-}
-
 export function emptyData(): LangProgressData {
   return {
     compass: {},
@@ -164,15 +183,17 @@ export function emptyData(): LangProgressData {
     stars: {},
     nights: {},
     sheets: {},
-    settings: defaultSettings(),
   }
 }
 
 /**
- * Versioned migration, the siam-progress pattern. Version 1 is the first
- * shape, so today this only has to be safe: anything missing or malformed
- * comes back as a complete, empty-but-valid state, and every future version
- * adds its step here.
+ * Versioned migration, the siam-progress pattern. Anything missing or
+ * malformed comes back as a complete, empty-but-valid state.
+ *
+ * v1 → v2: the settings block (reducedAudio, listenerModeEnabled) is
+ * dropped. No component ever read those keys; dead schema invites drift.
+ * Rebuilding from known keys drops settings for every past version, so the
+ * version number only documents the history.
  */
 export function migrateLangProgress(persisted: unknown, _version: number): LangProgressData {
   const base = emptyData()
@@ -184,7 +205,6 @@ export function migrateLangProgress(persisted: unknown, _version: number): LangP
     stars: s.stars && typeof s.stars === 'object' ? s.stars : base.stars,
     nights: s.nights && typeof s.nights === 'object' ? s.nights : base.nights,
     sheets: s.sheets && typeof s.sheets === 'object' ? s.sheets : base.sheets,
-    settings: { ...base.settings, ...(s.settings && typeof s.settings === 'object' ? s.settings : {}) },
   }
 }
 
@@ -234,12 +254,17 @@ export const useLangProgress = create<LangProgressState>()(
         }),
 
       signContract: (trackId, templateId, promises) =>
-        set((s) => ({
-          contracts: {
-            ...s.contracts,
-            [trackId]: { templateId, signedOn: todayLocal(), promises: [...promises] },
-          },
-        })),
+        set((s) => {
+          const next: SignedContract = { templateId, signedOn: todayLocal(), promises: [...promises] }
+          // Re-signing archives the standing contract (oldest first) instead
+          // of overwriting it: a contract is a dated record, and records keep.
+          const prev = s.contracts[trackId]
+          if (prev) {
+            const { archived, ...core } = prev
+            next.archived = [...(archived ?? []), core]
+          }
+          return { contracts: { ...s.contracts, [trackId]: next } }
+        }),
 
       lightStar: (trackId, ledgerId, verification) => {
         assertVerification(verification)
@@ -249,10 +274,10 @@ export const useLangProgress = create<LangProgressState>()(
           const prev = track[ledgerId]
           const star: StarState = prev
             ? // Re-lighting is a successful review: keep the original litAt,
-              // record the new grading's class, grow the interval.
+              // keep the strongest class ever earned, grow the interval.
               {
                 ...prev,
-                verification,
+                verification: strongerVerification(prev.verification, verification),
                 lastReview: now,
                 intervalDays: nextInterval(prev.intervalDays),
               }
@@ -275,13 +300,17 @@ export const useLangProgress = create<LangProgressState>()(
           return { stars: { ...s.stars, [trackId]: { ...track, [ledgerId]: updated } } }
         }),
 
-      completeNight: (trackId, nightId, minutes) =>
+      completeNight: (trackId, nightId, minutes, deferredBlockIds) =>
         set((s) => {
           const track = s.nights[trackId] ?? {}
           const prev = track[nightId]
           const completion: NightCompletion = prev
             ? { completedAt: prev.completedAt, minutes: prev.minutes + minutes }
             : { completedAt: new Date().toISOString(), minutes }
+          // This sitting's deferrals replace the record's: a re-sitting that
+          // deferred nothing leaves an honest, fully complete night behind.
+          if (deferredBlockIds && deferredBlockIds.length > 0)
+            completion.deferredBlockIds = [...deferredBlockIds]
           return { nights: { ...s.nights, [trackId]: { ...track, [nightId]: completion } } }
         }),
 
@@ -305,12 +334,10 @@ export const useLangProgress = create<LangProgressState>()(
           }
         })
       },
-
-      setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
     }),
     {
       name: 'lang-progress',
-      version: 1,
+      version: 2,
       migrate: (persisted, version) => migrateLangProgress(persisted, version) as LangProgressState,
     }
   )

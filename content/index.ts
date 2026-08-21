@@ -6,7 +6,7 @@
  * first commit.
  */
 import type { Track } from './types'
-import { bangla } from './bangla'
+import { bangla } from './bangla/index'
 
 export const tracks: Track[] = [bangla]
 

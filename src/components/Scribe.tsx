@@ -17,6 +17,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Misconception, ScribePayload } from '@content/types'
 import { gradeScribe, type ScribeVerdict } from '@/engine/scribe'
+import { useResolvedAudio } from '@/state/audio'
+import { AudioInk } from './AudioInk'
 import { Keyboard, type KeyAction } from './Keyboard'
 import './mechanics.css'
 
@@ -235,6 +237,7 @@ function TraceBoard({ target, onJudged }: { target: string; onJudged: (j: TraceJ
           onPointerCancel={up}
         />
       </div>
+      <p className="slate-hint">Start at the matra, the top line, and let each letter hang from it, the way a qalam would.</p>
       <div className="mech-actions">
         <button type="button" className="btn btn-quiet" onClick={wipe}>
           Wipe the slate
@@ -307,6 +310,12 @@ interface TracedVerdict {
 }
 
 export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, onComplete }: ScribeProps) {
+  /* Dictation audio through the one shared resolver: asset, pending, or the
+     learner's own seed recording. Null for trace/copy (hooks cannot nest in
+     the prompt branch below). */
+  const dictationAudio = useResolvedAudio(
+    payload.mode === 'dictation' && typeof payload.prompt === 'object' ? payload.prompt.audio : null
+  )
   const [value, setValue] = useState('')
   const [result, setResult] = useState<TypedVerdict | TracedVerdict | null>(null)
   const [done, setDone] = useState(false)
@@ -355,31 +364,46 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
     if (payload.mode === 'trace') return null
     if (payload.mode === 'copy')
       return (
-        <p className="model" lang="bn">
+        <p className="model" lang="bn" translate="no">
           {typeof payload.prompt === 'string' ? payload.prompt : payload.target}
         </p>
       )
     /* dictation */
-    if (typeof payload.prompt === 'object' && typeof payload.prompt.audio === 'object') {
+    if (dictationAudio.kind === 'asset' || dictationAudio.kind === 'seed') {
       return (
-        <div className="pending-note">
-          <span className="pending-tag">RECORDING STILL TO COME</span>
-          <p>
-            The voice for this line is still being recorded. Until it lands, read by sound:{' '}
-            {pendingRoman ? (
-              <>
-                the line says <strong className="roman">{pendingRoman}</strong>. Say it in your own
-                voice, then write what you said.
-              </>
-            ) : (
-              <>say the line from this night out loud, then write what you said.</>
-            )}
-          </p>
-        </div>
+        <p className="mech-lead">
+          <AudioInk
+            src={dictationAudio.src}
+            label={dictationAudio.kind === 'seed' ? 'Hear your own voice read the line' : 'Hear the line'}
+          />
+        </p>
       )
     }
-    const audioId = typeof payload.prompt === 'object' ? (payload.prompt.audio as string) : ''
-    return <audio controls src={`audio/${audioId}.mp3`} preload="none" />
+    if (dictationAudio.kind === 'resolving') {
+      return <p className="mech-lead">Finding your recording on this device.</p>
+    }
+    /* pending, or a seed recording that is not on this device: the same
+       honest fallback either way — the line spoken in the learner's own head. */
+    return (
+      <div className="pending-note">
+        <span className="pending-tag">
+          {dictationAudio.kind === 'seed-missing' ? 'YOUR RECORDING IS NOT HERE' : 'RECORDING STILL TO COME'}
+        </span>
+        <p>
+          {dictationAudio.kind === 'seed-missing'
+            ? 'This line plays a recording you make in an earlier night, and it is not on this device. Read by sound instead: '
+            : 'The voice for this line is still being recorded. Until it lands, read by sound: '}
+          {pendingRoman ? (
+            <>
+              the line says <strong className="roman">{pendingRoman}</strong>. Say it in your own
+              voice, then write what you said.
+            </>
+          ) : (
+            <>say the line from this night out loud, then write what you said.</>
+          )}
+        </p>
+      </div>
+    )
   })()
 
   return (
@@ -394,7 +418,7 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
             <input
               ref={inputRef}
               className="write"
-              lang="bn"
+              lang="bn" translate="no"
               dir="ltr"
               type="text"
               autoComplete="off"
@@ -414,8 +438,8 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
         </>
       )}
 
-      <Hints hints={payload.hints} />
-
+      {/* The annotation reads before the hints: the judgement is fresh ink,
+          the hints are the margin the learner can go back to. */}
       <div aria-live="polite">
         {result && result.kind === 'traced' && (
           <div className={`verdict ${result.pass ? 'verdict-pass' : 'verdict-fail'}`}>
@@ -442,7 +466,7 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
               {result.verdict.receivedAt === '(end)' ? (
                 <>
                   Something is missing there. The next shape should be{' '}
-                  <strong lang="bn" className="diff-glyph">
+                  <strong lang="bn" translate="no" className="diff-glyph">
                     {result.verdict.expectedAt}
                   </strong>
                   .
@@ -450,7 +474,7 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
               ) : result.verdict.expectedAt === '(end)' ? (
                 <>
                   The line ends before that. You added{' '}
-                  <strong lang="bn" className="diff-glyph">
+                  <strong lang="bn" translate="no" className="diff-glyph">
                     {result.verdict.receivedAt}
                   </strong>
                   .
@@ -458,11 +482,11 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
               ) : (
                 <>
                   The page expects{' '}
-                  <strong lang="bn" className="diff-glyph">
+                  <strong lang="bn" translate="no" className="diff-glyph">
                     {result.verdict.expectedAt}
                   </strong>{' '}
                   and you wrote{' '}
-                  <strong lang="bn" className="diff-glyph">
+                  <strong lang="bn" translate="no" className="diff-glyph">
                     {result.verdict.receivedAt}
                   </strong>
                   .
@@ -480,6 +504,8 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
           </p>
         )}
       </div>
+
+      <Hints hints={payload.hints} />
     </div>
   )
 }

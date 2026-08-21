@@ -95,6 +95,31 @@ export function Lamp() {
   )
 }
 
+/** The reed qalam resting over the trace plate's corner. */
+export function Pen() {
+  return (
+    <svg className="pen" viewBox="0 0 130 44" aria-hidden="true">
+      <defs>
+        <linearGradient id="sr-reed" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#5a3f1d" />
+          <stop offset="35%" stopColor="#8a6636" />
+          <stop offset="75%" stopColor="#6b4c22" />
+          <stop offset="100%" stopColor="#433012" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M14 30 L 96 16 C 104 15 112 16 118 19 L 126 23 L 116 26 C 108 28 100 28 92 27 L 15 34 Z"
+        fill="url(#sr-reed)"
+        stroke="#2c1e0a"
+        strokeWidth="1"
+      />
+      <path d="M14 30 L 2 33 L 8 27 Z" fill="#1a1206" />
+      <path d="M14 30 L 8 27 L 20 25 Z" fill="#3b2a10" />
+      <line x1="96" y1="16" x2="95" y2="27" stroke="#2c1e0a" strokeWidth="1" />
+    </svg>
+  )
+}
+
 /** The vermilion diamond divider between manuscript passages. */
 export function Divider() {
   return (

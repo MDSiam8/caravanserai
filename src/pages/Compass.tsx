@@ -12,14 +12,25 @@
  *   never silently graded.
  * - requestPersistence() is called at signing, the moment the learner
  *   first has something to lose.
+ * - The just-signed ceremony (dated seal, storage honesty, Proof date) must
+ *   actually render: the signed-view early return is gated on a session
+ *   flag so the store update at signing cannot unmount it.
+ * - Signing is the one earn moment on this page: the signature line gilds
+ *   on the learner's own second press. No control wears gold by default.
+ * - A re-walk signs a NEW dated contract; the old one is archived in the
+ *   store (progress.ts keeps it under contracts[track].archived), never
+ *   silently discarded.
  */
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { AssayItem, AssaySpec, Compass as CompassShape, ContractTemplate, SkillAxis, SkillLevel, Track } from '@content/types'
 import { trackById } from '@content/index'
-import { useLangProgress } from '@/state/progress'
+import { useLangProgress, type NightCompletion, type SignedContract } from '@/state/progress'
 import { requestPersistence } from '@/state/audio'
 import { MsFrame } from '@/scene/frame'
+import { NightGround } from '@/components/chrome/ground'
+import { RoadLine } from '@/components/chrome/RoadLine'
+import { useTitle } from '@/lib/title'
 import { Ear } from '@/components/Ear'
 import { Meaning } from '@/components/Meaning'
 import { Scribe } from '@/components/Scribe'
@@ -42,6 +53,48 @@ const LEVELS: { value: SkillLevel; label: string }[] = [
 ]
 
 const ZERO: CompassShape = { listen: 0, speak: 0, read: 0, write: 0, understand: 0 }
+
+/* ── The Proof date ──────────────────────────────────────────────────── */
+
+/** The full road is thirty nights, even while fewer are built and open. */
+const ROAD_NIGHTS = 30
+
+/** Parse a local YYYY-MM-DD string into a local Date. */
+function parseLocalDate(ymd: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+const localYmd = (d: Date) => d.toLocaleDateString('en-CA')
+
+/**
+ * The Proof date: the signing date plus one day for each of the thirty
+ * nights still unwalked at signing. Recomputed from the record, never
+ * stored, so it always agrees with the completions it is derived from.
+ */
+export function proofDateFor(signedOn: string, completions: Record<string, NightCompletion> | undefined): Date {
+  const walkedBySigning = Object.values(completions ?? {}).filter(
+    (c) => localYmd(new Date(c.completedAt)) <= signedOn
+  ).length
+  const remaining = Math.max(0, ROAD_NIGHTS - walkedBySigning)
+  const date = parseLocalDate(signedOn)
+  date.setDate(date.getDate() + remaining)
+  return date
+}
+
+const longDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+
+function ProofDateLine({ trackId, signedOn }: { trackId: string; signedOn: string }) {
+  const completions = useLangProgress((s) => s.nights[trackId])
+  return (
+    <p className="cq-proofdate">
+      Your Proof falls on <b>{longDate(proofDateFor(signedOn, completions))}</b>. Put it in your calendar.
+    </p>
+  )
+}
+
+/* ── Assay helpers ───────────────────────────────────────────────────── */
 
 /** Roman reading of a script line, word by word, from the ledger. */
 function romanFor(track: Track, text: string): string | undefined {
@@ -85,12 +138,133 @@ const CONTRACT_NAMES: Record<string, string> = {
   'bn-contract-first-steps': 'First Steps on the Road',
 }
 
+/* ── Page-scoped styles ──────────────────────────────────────────────────
+   This page's design lives here because Compass.tsx is this surface's one
+   owned file. Level choices are a cream pip-scale (a claim is not earned
+   light, so no gold); the single gold moment is the signature line gilding
+   at the deliberate second press. */
+const COMPASS_CSS = `
+.sroad.cq-road { background: transparent; }
+.cq-level {
+  font-family: var(--font-scribe);
+  font-size: 15px;
+  line-height: 1.25;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sr-cream-dim);
+  background: rgba(150, 170, 220, 0.05);
+  box-shadow: inset 0 -2px 0 rgba(236, 223, 196, 0.2);
+  transition: color var(--t-fast) ease, box-shadow var(--t-fast) ease, background var(--t-fast) ease;
+}
+.cq-level:hover { color: var(--sr-cream); box-shadow: inset 0 -2px 0 rgba(236, 223, 196, 0.45); }
+.cq-level .cq-tick { display: none; font-weight: 700; }
+.cq-level.chosen {
+  color: #201505;
+  background: var(--sr-cream);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--sr-verm), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.cq-level.chosen .cq-tick { display: inline; color: #96371a; }
+.cq-quiet {
+  font-family: var(--font-scribe);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--sr-cream-dim);
+  min-height: 44px;
+  padding: 8px 6px;
+  text-decoration: underline;
+  text-decoration-color: rgba(194, 180, 148, 0.5);
+  text-underline-offset: 4px;
+  transition: color var(--t-fast) ease;
+}
+.cq-quiet:hover { color: var(--sr-cream); }
+.cq-proofdate {
+  margin-top: var(--s5);
+  text-align: center;
+  font-family: var(--font-scribe);
+  font-size: var(--fs-4);
+  color: var(--sr-cream);
+}
+.cq-proofdate b { color: #f6ecd4; font-weight: 600; }
+.cq-assaydef {
+  margin-top: var(--s3);
+  text-align: center;
+  font-family: var(--font-scribe);
+  font-size: var(--fs-3);
+  color: var(--sr-cream);
+}
+.cq-signblock { margin-top: var(--s6); text-align: center; }
+.cq-sigline {
+  margin: 0 auto;
+  max-width: 430px;
+  min-height: 58px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(90deg, transparent, rgba(236, 223, 196, 0.4) 14% 86%, transparent) no-repeat bottom / 100% 1px;
+  transition: background var(--t-med) ease;
+}
+.cq-sigline.armed {
+  background: linear-gradient(90deg, transparent, rgba(244, 227, 174, 0.75) 10% 90%, transparent) no-repeat bottom / 100% 1px;
+}
+.cq-sigline.gilded {
+  background: linear-gradient(90deg, transparent, var(--sr-gold-dim) 12%, var(--sr-gold) 50%, var(--sr-gold-dim) 88%, transparent) no-repeat bottom / 100% 2px;
+}
+.cq-signame {
+  font-family: var(--font-scribe);
+  font-style: italic;
+  font-size: var(--fs-5);
+  padding-bottom: 8px;
+  min-height: 1.4em;
+  color: var(--sr-cream-dim);
+}
+.cq-sigline.gilded .cq-signame {
+  background-image: linear-gradient(100deg, var(--sr-gold-dim), var(--sr-gold) 35%, var(--sr-gold-hi) 50%, var(--sr-gold) 65%, var(--sr-gold-dim));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cq-gild-in 0.9s var(--ease-out) forwards;
+}
+@keyframes cq-gild-in {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 -5% 0 0); }
+}
+.cq-sigcaption {
+  margin-top: var(--s2);
+  font-size: var(--fs-3);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sr-cream-dim);
+}
+.cq-signblock .inkbtn { margin-top: var(--s4); }
+.cq-archlist { margin-top: var(--s3); list-style: none; display: grid; gap: var(--s2); }
+.cq-archlist li {
+  font-family: var(--font-scribe);
+  font-style: italic;
+  font-size: var(--fs-3);
+  color: var(--sr-cream-dim);
+  text-align: center;
+}
+`
+
 type Stage = { kind: 'report' } | { kind: 'assay'; queue: AssaySpec[]; qi: number } | { kind: 'contract' }
 
 export function CompassPage() {
+  useTitle('The Compass')
   const track = trackById('bn')
   if (!track) return null
-  return <CompassFlow track={track} />
+  return (
+    <>
+      <style>{COMPASS_CSS}</style>
+      <NightGround />
+      <RoadLine here="compass" />
+      <CompassFlow track={track} />
+    </>
+  )
 }
 
 function CompassFlow({ track }: { track: Track }) {
@@ -100,8 +274,26 @@ function CompassFlow({ track }: { track: Track }) {
 
   const [draft, setDraft] = useState<CompassShape>(stored?.selfReport ?? ZERO)
   const [stage, setStage] = useState<Stage>({ kind: 'report' })
+  /**
+   * True while this session is walking the flow: set at the moment of
+   * signing (so the store update cannot unmount the dated confirmation
+   * mid-ceremony) and on "walk the compass again" from the signed view.
+   */
+  const [walking, setWalking] = useState(false)
 
-  if (signed) return <SignedContractView track={track} />
+  if (signed && !walking) {
+    return (
+      <SignedContractView
+        track={track}
+        signed={signed}
+        onRewalk={() => {
+          setDraft(stored?.selfReport ?? ZERO)
+          setStage({ kind: 'report' })
+          setWalking(true)
+        }}
+      />
+    )
+  }
 
   function beginAssays(report: CompassShape) {
     setCompass(track.id, report)
@@ -111,15 +303,8 @@ function CompassFlow({ track }: { track: Track }) {
   }
 
   return (
-    <div className="sroad">
+    <div className="sroad cq-road">
       <div className="pagecol">
-        <nav className="crumbs">
-          <Link to="/">The Caravanserai</Link>
-          <span aria-hidden="true" style={{ color: 'var(--sr-cream-dim)' }}>
-            /
-          </span>
-          <Link to="/compass">The Skill Compass</Link>
-        </nav>
         <div className="pagehead">
           <h1>The Skill Compass</h1>
           <p className="lede">
@@ -146,10 +331,13 @@ function CompassFlow({ track }: { track: Track }) {
                     <button
                       key={l.value}
                       type="button"
-                      className={draft[axis] === l.value ? 'levelbtn chosen' : 'levelbtn'}
+                      className={draft[axis] === l.value ? 'cq-level chosen' : 'cq-level'}
                       aria-pressed={draft[axis] === l.value}
                       onClick={() => setDraft({ ...draft, [axis]: l.value })}
                     >
+                      <span className="cq-tick" aria-hidden="true">
+                        ✓
+                      </span>
                       {l.label}
                     </button>
                   ))}
@@ -157,16 +345,16 @@ function CompassFlow({ track }: { track: Track }) {
               </div>
             ))}
             <div className="stepnav">
-              <button type="button" className="goldbtn" onClick={() => beginAssays(draft)}>
+              <button type="button" className="inkbtn" onClick={() => beginAssays(draft)}>
                 Chart the compass
               </button>
-              <button type="button" className="inkbtn" onClick={() => beginAssays(ZERO)}>
+              <button type="button" className="cq-quiet" onClick={() => beginAssays(ZERO)}>
                 Skip this. Start me from zero
               </button>
             </div>
             <p className="stepnote">
-              Claims above zero get a two-minute check next, because your claims deserve the same respect as ours. An assay can only confirm
-              your claim or place you higher, never lower.
+              Claims above zero get a short assay next. An assay is an old word for a careful test of quality, and this one takes about two
+              minutes: it can only confirm your claim or place you higher, never lower.
             </p>
           </div>
         )}
@@ -177,6 +365,7 @@ function CompassFlow({ track }: { track: Track }) {
             track={track}
             assay={stage.queue[stage.qi]}
             claimed={draft[stage.queue[stage.qi].axis]}
+            onBack={() => setStage({ kind: 'report' })}
             onDone={() => {
               if (stage.qi + 1 < stage.queue.length) setStage({ ...stage, qi: stage.qi + 1 })
               else setStage({ kind: 'contract' })
@@ -184,7 +373,7 @@ function CompassFlow({ track }: { track: Track }) {
           />
         )}
 
-        {stage.kind === 'contract' && <ContractView track={track} />}
+        {stage.kind === 'contract' && <ContractView track={track} onSigned={() => setWalking(true)} />}
       </div>
     </div>
   )
@@ -196,11 +385,13 @@ function AssayRunner({
   track,
   assay,
   claimed,
+  onBack,
   onDone,
 }: {
   track: Track
   assay: AssaySpec
   claimed: SkillLevel
+  onBack: () => void
   onDone: () => void
 }) {
   const confirmAxis = useLangProgress((s) => s.confirmAxis)
@@ -254,7 +445,7 @@ function AssayRunner({
             `Every item in this check needs recorded audio that real speakers are still making. Your claim stands as stated, marked as claimed rather than verified, and nothing here pretends otherwise.`}
         </p>
         <div className="stepnav">
-          <button type="button" className="goldbtn" onClick={onDone}>
+          <button type="button" className="inkbtn" onClick={onDone}>
             Walk on
           </button>
         </div>
@@ -268,6 +459,9 @@ function AssayRunner({
         <MsFrame />
         <p className="rubric">the assay · {axisName.toLowerCase()}</p>
         <h2>Two minutes, kindly</h2>
+        <p className="cq-assaydef">
+          An assay is an old word for a careful test of quality. This one can only confirm your claim or place you higher.
+        </p>
         <p className="prose">{assay.intro}</p>
         {waiting > 0 && (
           <p className="pendingnote">
@@ -278,14 +472,17 @@ function AssayRunner({
         )}
         <div className="stepnav">
           {runnable.length > 0 ? (
-            <button type="button" className="goldbtn" onClick={() => setStarted(true)}>
+            <button type="button" className="inkbtn" onClick={() => setStarted(true)}>
               Begin the check
             </button>
           ) : (
-            <button type="button" className="goldbtn" onClick={next}>
+            <button type="button" className="inkbtn" onClick={next}>
               Walk on
             </button>
           )}
+          <button type="button" className="cq-quiet" onClick={onBack}>
+            Go back and change my answers
+          </button>
         </div>
       </div>
     )
@@ -356,11 +553,12 @@ function AssayRunner({
 
 /* ── The contract: promises and limits in full, dated, deliberate ────── */
 
-function ContractView({ track }: { track: Track }) {
+function ContractView({ track, onSigned }: { track: Track; onSigned: () => void }) {
   const navigate = useNavigate()
   const stored = useLangProgress((s) => s.compass[track.id])
   const signContract = useLangProgress((s) => s.signContract)
   const [armed, setArmed] = useState(false)
+  const [gilding, setGilding] = useState(false)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [justSigned, setJustSigned] = useState(false)
 
@@ -391,17 +589,22 @@ function ContractView({ track }: { track: Track }) {
   }
 
   async function sign() {
+    if (!template) return
     if (!armed) {
       setArmed(true)
       return
     }
-    if (!template) return
+    if (gilding) return
+    // The deliberate second press: the signature line gilds on the
+    // learner's own act, then the dated confirmation takes the page.
+    setGilding(true)
+    onSigned()
     signContract(
       track.id,
       template.id,
       template.promises.map((p) => p.text)
     )
-    setJustSigned(true)
+    window.setTimeout(() => setJustSigned(true), 1200)
     const granted = await requestPersistence()
     setPersisted(granted)
   }
@@ -418,11 +621,14 @@ function ContractView({ track }: { track: Track }) {
         <p className="prose" style={{ textAlign: 'center' }}>
           {persisted === true &&
             'Your browser agreed to protect this storage from automatic cleanup. That is a request honored at its discretion, not a vault, so export a backup when your work starts to matter to you.'}
-          {persisted !== true &&
+          {persisted === false &&
             'Your browser did not promise to protect this storage from automatic cleanup, so your progress lives at its discretion. Export a backup when your work starts to matter to you.'}
+          {persisted === null &&
+            'Your browser is being asked, right now, to protect this storage from automatic cleanup. Either way, export a backup when your work starts to matter to you.'}
         </p>
+        <ProofDateLine trackId={track.id} signedOn={today} />
         <div className="stepnav">
-          <button type="button" className="goldbtn" onClick={() => navigate('/sky')}>
+          <button type="button" className="inkbtn" onClick={() => navigate('/sky')}>
             Step out under the sky
           </button>
         </div>
@@ -434,9 +640,7 @@ function ContractView({ track }: { track: Track }) {
     <div className="panel">
       <MsFrame />
       <p className="rubric">step three · the contract</p>
-      <h2>
-        {CONTRACT_NAMES[template.id] ?? template.id}
-      </h2>
+      <h2>{CONTRACT_NAMES[template.id] ?? template.id}</h2>
       <p className="contract-date">to be dated {today} at your signature</p>
       <p className="subhead">what this contract promises</p>
       <ul className="promises">
@@ -455,11 +659,18 @@ function ContractView({ track }: { track: Track }) {
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <div className="signrow">
-        <button type="button" className={armed ? 'goldbtn armed' : 'goldbtn'} onClick={sign}>
-          {armed ? `Press once more to sign, dated ${today}` : 'Sign this contract'}
+      <ProofDateLine trackId={track.id} signedOn={today} />
+      <div className="cq-signblock">
+        <div className={'cq-sigline' + (armed ? ' armed' : '') + (gilding ? ' gilded' : '')} aria-hidden="true">
+          <span className="cq-signame">{gilding ? `Signed, ${today}` : armed ? 'ready for your hand' : ''}</span>
+        </div>
+        <p className="cq-sigcaption">{gilding ? `your signature, dated ${today}` : `your signature, to be dated ${today}`}</p>
+        <button type="button" className="inkbtn" onClick={sign} disabled={gilding}>
+          {gilding ? 'Signed' : armed ? 'Press once more to sign' : 'Sign this contract'}
         </button>
-        {armed && <p className="stepnote">Signing is deliberate here. One more press sets your name to exactly these lines, no more.</p>}
+        {armed && !gilding && (
+          <p className="stepnote">Signing is deliberate here. One more press sets your name to exactly these lines, no more.</p>
+        )}
       </div>
     </div>
   )
@@ -467,20 +678,11 @@ function ContractView({ track }: { track: Track }) {
 
 /* ── An already-signed contract, shown whole ─────────────────────────── */
 
-function SignedContractView({ track }: { track: Track }) {
-  const signed = useLangProgress((s) => s.contracts[track.id])
-  if (!signed) return null
+function SignedContractView({ track, signed, onRewalk }: { track: Track; signed: SignedContract; onRewalk: () => void }) {
   const template = track.contracts.find((c) => c.id === signed.templateId)
   return (
-    <div className="sroad">
+    <div className="sroad cq-road">
       <div className="pagecol">
-        <nav className="crumbs">
-          <Link to="/">The Caravanserai</Link>
-          <span aria-hidden="true" style={{ color: 'var(--sr-cream-dim)' }}>
-            /
-          </span>
-          <Link to="/compass">Your contract</Link>
-        </nav>
         <div className="panel">
           <MsFrame />
           <p className="rubric">your contract · signed {signed.signedOn}</p>
@@ -501,11 +703,30 @@ function SignedContractView({ track }: { track: Track }) {
               </ul>
             </>
           )}
+          <ProofDateLine trackId={track.id} signedOn={signed.signedOn} />
+          {signed.archived && signed.archived.length > 0 && (
+            <>
+              <p className="subhead">earlier contracts, kept</p>
+              <ul className="cq-archlist">
+                {signed.archived.map((a, i) => (
+                  <li key={`${a.signedOn}-${i}`}>
+                    {CONTRACT_NAMES[a.templateId] ?? a.templateId}, signed {a.signedOn}. Kept as a record.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <div className="stepnav">
-            <Link className="goldbtn" to="/sky">
+            <Link className="inkbtn" to="/sky">
               Step out under the sky
             </Link>
+            <button type="button" className="cq-quiet" onClick={onRewalk}>
+              Walk the compass again
+            </button>
           </div>
+          <p className="stepnote">
+            Walking the compass again draws a new dated contract. This one stays in your record, kept and readable.
+          </p>
         </div>
       </div>
     </div>

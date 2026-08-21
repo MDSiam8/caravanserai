@@ -64,7 +64,21 @@ export function Meaning({ payload, misconceptions, onFirstAnswer, onComplete }: 
           if (!verdict) setSelected(i)
         }}
         disabled={!!verdict || done}
+        /* Presentation only: when every option is Bengali script, let the
+           script lead at manuscript size, exactly as the Ear does. */
+        script={payload.options.every((o) => /[ঀ-৿]/.test(o.text))}
       />
+
+      {/* The annotation reads before the road on: verdict first, directly
+          under the chosen option, then the actions. */}
+      <div aria-live="polite">
+        {verdict && (
+          <div className={`verdict ${verdict.correct ? 'verdict-pass' : 'verdict-fail'}`}>
+            <p>{verdict.feedback}</p>
+            {verdict.reply && <p className="reply">{verdict.reply}</p>}
+          </div>
+        )}
+      </div>
 
       <div className="mech-actions">
         {!verdict && !done && (
@@ -83,15 +97,6 @@ export function Meaning({ payload, misconceptions, onFirstAnswer, onComplete }: 
           >
             Try again
           </button>
-        )}
-      </div>
-
-      <div aria-live="polite">
-        {verdict && (
-          <div className={`verdict ${verdict.correct ? 'verdict-pass' : 'verdict-fail'}`}>
-            <p>{verdict.feedback}</p>
-            {verdict.reply && <p className="reply">{verdict.reply}</p>}
-          </div>
         )}
       </div>
     </div>

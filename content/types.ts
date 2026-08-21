@@ -13,6 +13,26 @@
 /* ── Verification classes (law 6): honest and never averaged ─────────── */
 export type Verification = 'machine' | 'listener' | 'self'
 
+/* ── Audio references ────────────────────────────────────────────────── */
+/**
+ * Every place mechanic or ledger audio is named uses this union:
+ * - a string: a shipped asset id (played from `audio/<id>.mp3`);
+ * - `{ pending: true }`: declared-pending human recording, reported loudly
+ *   by check:audio-ledger and shown honestly in the UI;
+ * - `{ seed: id }`: the learner's OWN recording, stored in IndexedDB under
+ *   that id by a Recorder block. If it is absent (never recorded, or the
+ *   store was evicted) the UI shows the same honest pending-style note.
+ *
+ * The `?: undefined` markers keep the two object arms a plain discriminated
+ * union for existing `a.pending` narrowing (scripts and components already
+ * written against the two-arm union keep typechecking unchanged). The set
+ * of legal VALUES is exactly string | { pending: true } | { seed: string }.
+ */
+export type AudioRef =
+  | string
+  | { pending: true; seed?: undefined }
+  | { seed: string; pending?: undefined }
+
 /* ── The Skill Compass ───────────────────────────────────────────────── */
 export type SkillAxis = 'listen' | 'speak' | 'read' | 'write' | 'understand'
 /** 0 none … 4 native-comfortable. */
@@ -67,8 +87,8 @@ export interface LedgerEntry {
     | { type: 'image'; asset: string }
   /** Nights are 1-based. Set by the syllabus; verified by check:ledger. */
   taughtNight: number
-  /** Audio asset id, or declared-pending (check:audio-ledger inventory mode). */
-  audio: string | { pending: true }
+  /** Audio asset id, declared-pending, or a learner-seeded recording. */
+  audio: AudioRef
 }
 
 /* ── Misconceptions (law 4) ──────────────────────────────────────────── */
@@ -85,8 +105,13 @@ export interface Misconception {
 /** The Ear, literacy profile: hear a known word, choose which spelling. */
 export interface EarPayload {
   kind: 'ear'
-  audio: string | { pending: true }
+  audio: AudioRef
   options: { text: string; correct?: true; misconceptionId?: string; feedback: string }[]
+  /**
+   * Optional honest clock. The countdown is visible; running out never
+   * fails the learner, it only marks the result overtime.
+   */
+  timed?: { seconds: number }
 }
 
 /**
@@ -101,7 +126,7 @@ export interface ScribePayload {
   /** The reference answer in script, NFC. */
   target: string
   /** For dictation: the audio prompt. For trace/copy: the model shown. */
-  prompt: string | { audio: string | { pending: true } }
+  prompt: string | { audio: AudioRef }
   hints: [string, string, string]
 }
 
@@ -113,6 +138,8 @@ export interface DecoderPayload {
   ledgerIds: string[]
   /** Speaking is compare-and-confirm in Phase 1; verification is 'self' or 'listener'. */
   verify: Exclude<Verification, 'machine'>[]
+  /** Optional honest clock; see EarPayload.timed. */
+  timed?: { seconds: number }
 }
 
 /** The Bridge / meaning check: known anchor → new sense. */
@@ -122,7 +149,33 @@ export interface MeaningPayload {
   options: { text: string; correct?: true; misconceptionId?: string; feedback: string }[]
 }
 
-export type MechanicPayload = EarPayload | ScribePayload | DecoderPayload | MeaningPayload
+/**
+ * The Recorder: capture the learner's own voice into IndexedDB under
+ * `saveAs`, where a later `{ seed: saveAs }` audio reference replays it.
+ * A missing or refused microphone shows `skipNote` and moves on with
+ * saved: false. Hardware never fails a learner.
+ */
+export interface RecordPayload {
+  kind: 'record'
+  prompt: string
+  saveAs: string
+  skipNote: string
+}
+
+/** A review sitting: up to `count` of the most wavering stars, revisited. */
+export interface ReviewPayload {
+  kind: 'review'
+  count: number
+  intro: string
+}
+
+export type MechanicPayload =
+  | EarPayload
+  | ScribePayload
+  | DecoderPayload
+  | MeaningPayload
+  | RecordPayload
+  | ReviewPayload
 
 /* ── Nights and beats ────────────────────────────────────────────────── */
 export type BeatName = 'spark' | 'learn' | 'checkpoint' | 'practice' | 'challenge' | 'apply' | 'echo'
@@ -137,6 +190,12 @@ export interface NightBlock {
   title: string
   prose?: string
   mechanic?: MechanicPayload
+  /**
+   * An illuminated letter specimen: one glyph shown large with its name,
+   * anatomy notes and stroke narration. Presentation only; nothing grades
+   * against it.
+   */
+  specimen?: { glyph: string; roman: string; name: string; anatomy: string; strokes: string[] }
 }
 
 export interface Night {

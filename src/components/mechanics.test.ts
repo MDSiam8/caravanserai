@@ -14,10 +14,17 @@
  * - The Scribe's diff-to-misconception table only ever points at ids that
  *   exist in the registry, and fires on the confusions it claims to catch.
  */
+/* ReviewBlock pulls in the persisted progress store; the in-memory
+   localStorage must exist before that module evaluates. */
+import '@/state/test-localstorage'
 import { describe, expect, it } from 'vitest'
 import { bangla } from '@content/bangla'
 import type { EarPayload, ScribePayload } from '@content/types'
+import { resolveAudio } from '@/state/audio'
+import type { StarState } from '@/state/progress'
 import { KEYS, KEY_ROWS } from './Keyboard'
+import { readTimer, shuffled } from './Ear'
+import { pickReview } from './ReviewBlock'
 import { inferMisconception } from './Scribe'
 
 const keyCodepoints = new Set<string>([...KEYS.flatMap((k) => [...k.value]), ' '])
@@ -95,6 +102,131 @@ describe('the read-by-sound fallback can always speak', () => {
         if (!byText.has(correct.normalize('NFC'))) gaps.push(`${block.id}: "${correct}" has no ledger roman`)
       }
     expect(gaps).toEqual([])
+  })
+})
+
+describe("the Ear's round shuffle", () => {
+  it('always deals a valid permutation', () => {
+    for (const count of [2, 3, 4, 5])
+      for (let round = 0; round < 40; round++)
+        expect([...shuffled(count, round)].sort((a, b) => a - b)).toEqual(
+          Array.from({ length: count }, (_, i) => i)
+        )
+  })
+
+  it('is deterministic: the same round always gets the same order', () => {
+    for (const count of [3, 4])
+      for (let round = 0; round < 40; round++)
+        expect(shuffled(count, round)).toEqual(shuffled(count, round))
+  })
+
+  it('never deals adjacent rounds the same order for 3 options', () => {
+    /* The old shuffle overflowed 2^53 and dealt EVERY round [2,0,1], so a
+       learner could ride one remembered position through the whole run. */
+    for (let round = 1; round < 100; round++)
+      expect(shuffled(3, round)).not.toEqual(shuffled(3, round - 1))
+  })
+
+  it('never deals adjacent rounds the same order for 4 options', () => {
+    for (let round = 1; round < 100; round++)
+      expect(shuffled(4, round)).not.toEqual(shuffled(4, round - 1))
+  })
+
+  it('actually varies the order across rounds (not one alternating pair)', () => {
+    const seen = new Set(Array.from({ length: 24 }, (_, r) => shuffled(4, r).join(',')))
+    expect(seen.size).toBeGreaterThan(4)
+  })
+})
+
+describe('the timed clock (pure timer math)', () => {
+  it('counts whole seconds down and reports elapsed honestly', () => {
+    const t0 = 1_000_000
+    expect(readTimer(10, t0, t0)).toEqual({ secondsLeft: 10, overtime: false, elapsedMs: 0 })
+    expect(readTimer(10, t0, t0 + 100)).toEqual({ secondsLeft: 10, overtime: false, elapsedMs: 100 })
+    expect(readTimer(10, t0, t0 + 1000)).toEqual({ secondsLeft: 9, overtime: false, elapsedMs: 1000 })
+    expect(readTimer(10, t0, t0 + 9999)).toEqual({ secondsLeft: 1, overtime: false, elapsedMs: 9999 })
+  })
+
+  it('turns overtime exactly at zero and never goes negative', () => {
+    const t0 = 5_000
+    expect(readTimer(10, t0, t0 + 10_000)).toEqual({ secondsLeft: 0, overtime: true, elapsedMs: 10_000 })
+    expect(readTimer(10, t0, t0 + 60_000)).toEqual({ secondsLeft: 0, overtime: true, elapsedMs: 60_000 })
+  })
+
+  it('clamps a clock skew before the start to zero elapsed', () => {
+    expect(readTimer(10, 5_000, 4_000)).toEqual({ secondsLeft: 10, overtime: false, elapsedMs: 0 })
+  })
+})
+
+describe('the one audio resolver', () => {
+  const fakeBlob = new Blob(['own-voice-bytes'], { type: 'audio/webm' })
+
+  it('resolves a string to the shipped asset path', async () => {
+    await expect(resolveAudio('bn-n01-mon')).resolves.toEqual({ kind: 'asset', src: 'audio/bn-n01-mon.mp3' })
+  })
+
+  it('resolves a declared-pending reference to pending', async () => {
+    await expect(resolveAudio({ pending: true })).resolves.toEqual({ kind: 'pending' })
+  })
+
+  it('resolves a seed to the learner\'s own stored blob', async () => {
+    const asked: string[] = []
+    const r = await resolveAudio({ seed: 'echo-n01' }, async (id) => {
+      asked.push(id)
+      return fakeBlob
+    })
+    expect(asked).toEqual(['echo-n01'])
+    expect(r).toEqual({ kind: 'seed', blob: fakeBlob })
+  })
+
+  it('resolves an absent or empty seed recording to seed-missing, never an error', async () => {
+    await expect(resolveAudio({ seed: 'never-recorded' }, async () => null)).resolves.toEqual({
+      kind: 'seed-missing',
+    })
+    await expect(resolveAudio({ seed: 'empty' }, async () => new Blob([]))).resolves.toEqual({
+      kind: 'seed-missing',
+    })
+    await expect(
+      resolveAudio({ seed: 'evicted' }, async () => {
+        throw new Error('store gone')
+      })
+    ).resolves.toEqual({ kind: 'seed-missing' })
+  })
+})
+
+describe('the review queue', () => {
+  const star = (lastReview: string, intervalDays: number): StarState => ({
+    litAt: lastReview,
+    verification: 'machine',
+    lastReview,
+    intervalDays,
+  })
+  const now = Date.parse('2026-08-21T00:00:00Z')
+  const daysAgo = (d: number) => new Date(now - d * 24 * 60 * 60 * 1000).toISOString()
+
+  it('puts overdue stars first, most overdue first, and honors the count', () => {
+    const stars = {
+      fresh: star(daysAgo(0), 7), // due in 7 days
+      'long-overdue': star(daysAgo(30), 3), // 27 days past due
+      'just-overdue': star(daysAgo(2), 1), // 1 day past due
+    }
+    expect(pickReview(stars, 3, now)).toEqual(['long-overdue', 'just-overdue', 'fresh'])
+    expect(pickReview(stars, 2, now)).toEqual(['long-overdue', 'just-overdue'])
+    expect(pickReview(stars, 1, now)).toEqual(['long-overdue'])
+  })
+
+  it('fills spare room with not-yet-due stars, soonest due first', () => {
+    const stars = {
+      'due-later': star(daysAgo(0), 16),
+      'due-soon': star(daysAgo(2), 3),
+    }
+    expect(pickReview(stars, 5, now)).toEqual(['due-soon', 'due-later'])
+  })
+
+  it('is empty for no stars or a zero count', () => {
+    expect(pickReview(undefined, 3, now)).toEqual([])
+    expect(pickReview({}, 3, now)).toEqual([])
+    expect(pickReview({ a: star(daysAgo(9), 1) }, 0, now)).toEqual([])
   })
 })
 

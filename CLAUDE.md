@@ -72,8 +72,16 @@ npm run typecheck && npm test && npm run validate:content   # fast loop
 
 Guard suite (CI runs all; the site does not deploy unless green):
 typecheck · test · validate:content · check:tokens · check:ledger ·
-check:scribe-keys · check:shaping · check:rtl-layout · check:contract ·
-check:audio-ledger · check:assay · build
+check:nights · check:anchors · check:contract · check:assay ·
+check:audio-ledger · check:scribe-keys · check:shaping · build ·
+check:rtl-layout · check:surfaces
+
+The three newest: `check:nights` (every night substantial, specimened,
+honestly timed, gates cover what they guard), `check:anchors` (every hash
+href is a real route under the HashRouter; every `lang="bn"` element also
+carries `translate="no"`), `check:surfaces` (built app in headless Chrome at
+1440/360: WCAG 4.5:1 label contrast against the true background, one page
+background across routes, 40px tap targets on the compass, distinct titles).
 
 `check:audio-ledger` runs in inventory mode until human audio is recorded:
 nights may declare `audioPending: true`, which the check reports loudly and

@@ -10,6 +10,9 @@
  * was lost, and carry on without corrupting the surviving progress store.
  */
 
+import { useEffect, useState } from 'react'
+import type { AudioRef } from '@content/types'
+
 const DB_NAME = 'caravanserai-audio'
 const DB_VERSION = 1
 const STORE = 'audio'
@@ -72,6 +75,100 @@ export async function deleteAudio(id: string): Promise<void> {
   const db = await openDb()
   const tx = db.transaction(STORE, 'readwrite')
   await requestToPromise(tx.objectStore(STORE).delete(id))
+}
+
+/* ── The one audio resolver (mechanic prompts: Ear, Scribe, Decoder) ─── */
+
+/**
+ * What an AudioRef resolves to for playing:
+ * - 'asset': a shipped file under audio/;
+ * - 'pending': declared-pending human recording — show the honest note;
+ * - 'seed': the learner's own stored recording, as a Blob;
+ * - 'seed-missing': a seed was named but no recording exists on this
+ *   device (never made, or the store was evicted) — show the same honest
+ *   pending-style note. A missing recording is never an error state.
+ */
+export type ResolvedAudio =
+  | { kind: 'asset'; src: string }
+  | { kind: 'pending' }
+  | { kind: 'seed'; blob: Blob }
+  | { kind: 'seed-missing' }
+
+/**
+ * Resolve an AudioRef to something playable. The blob fetcher is injectable
+ * so the resolver is testable without IndexedDB; production callers take
+ * the default, which reads the learner's own recordings from the store.
+ */
+export async function resolveAudio(
+  audio: AudioRef,
+  fetchBlob: (id: string) => Promise<Blob | null> = getAudio
+): Promise<ResolvedAudio> {
+  if (typeof audio === 'string') return { kind: 'asset', src: `audio/${audio}.mp3` }
+  if (audio.pending) return { kind: 'pending' }
+  try {
+    const blob = await fetchBlob(audio.seed)
+    return blob && blob.size > 0 ? { kind: 'seed', blob } : { kind: 'seed-missing' }
+  } catch {
+    return { kind: 'seed-missing' }
+  }
+}
+
+/** ResolvedAudio flattened for rendering: seed blobs become object URLs. */
+export type PlayableAudio =
+  | { kind: 'none' }
+  | { kind: 'resolving' }
+  | { kind: 'asset'; src: string }
+  | { kind: 'pending' }
+  | { kind: 'seed'; src: string }
+  | { kind: 'seed-missing' }
+
+/**
+ * React binding of resolveAudio. Pass null when the mechanic has no audio
+ * (hooks cannot be conditional). Seed blobs become object URLs, revoked on
+ * cleanup.
+ */
+export function useResolvedAudio(audio: AudioRef | null): PlayableAudio {
+  const [state, setState] = useState<PlayableAudio>(() => {
+    if (audio === null) return { kind: 'none' }
+    if (typeof audio === 'string') return { kind: 'asset', src: `audio/${audio}.mp3` }
+    if (audio.pending) return { kind: 'pending' }
+    return { kind: 'resolving' }
+  })
+  const seed = audio !== null && typeof audio === 'object' && !audio.pending ? audio.seed : null
+  useEffect(() => {
+    if (audio === null) {
+      setState({ kind: 'none' })
+      return
+    }
+    if (typeof audio === 'string') {
+      setState({ kind: 'asset', src: `audio/${audio}.mp3` })
+      return
+    }
+    if (audio.pending) {
+      setState({ kind: 'pending' })
+      return
+    }
+    let alive = true
+    let url: string | null = null
+    setState({ kind: 'resolving' })
+    resolveAudio(audio).then((r) => {
+      if (!alive) return
+      if (r.kind === 'seed') {
+        url = URL.createObjectURL(r.blob)
+        setState({ kind: 'seed', src: url })
+      } else {
+        setState({ kind: 'seed-missing' })
+      }
+    })
+    return () => {
+      alive = false
+      if (url) URL.revokeObjectURL(url)
+    }
+    // The seed id is the identity of an object AudioRef; a fresh literal
+    // with the same id must not re-resolve on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeof audio === 'string' ? audio : (audio?.pending ? 'pending' : null), seed])
+  return state
 }
 
 /**

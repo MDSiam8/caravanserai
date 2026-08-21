@@ -39,6 +39,8 @@ jobs:
       - run: npm run check:assay
       - run: npm run check:audio-ledger
       - run: npm run check:scribe-keys
+      - run: npm run check:nights
+      - run: npm run check:anchors
 
   browser:
     name: shaping and layout (headless Chrome)
@@ -56,6 +58,7 @@ jobs:
       - run: npm run check:shaping
       - run: npm run build
       - run: npm run check:rtl-layout
+      - run: npm run check:surfaces
       - name: Upload site artifact
         if: github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v3

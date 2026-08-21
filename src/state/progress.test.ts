@@ -6,7 +6,7 @@ import {
   migrateLangProgress,
   emptyData,
   starStatus,
-  defaultSettings,
+  strongerVerification,
 } from './progress'
 
 const claimedCompass: Compass = { listen: 3, speak: 3, read: 0, write: 0, understand: 2 }
@@ -24,7 +24,6 @@ describe('migrateLangProgress', () => {
       stars: {},
       nights: {},
       sheets: {},
-      settings: defaultSettings(),
     })
   })
 
@@ -37,13 +36,26 @@ describe('migrateLangProgress', () => {
   it('keeps existing data and fills only what is missing', () => {
     const partial = {
       stars: { bn: { 'bn-ka': { litAt: 'x', verification: 'self', lastReview: 'x', intervalDays: 3 } } },
-      settings: { reducedAudio: true },
     }
     const s = migrateLangProgress(partial, 1)
     expect(s.stars.bn['bn-ka'].intervalDays).toBe(3)
-    expect(s.settings).toEqual({ reducedAudio: true, listenerModeEnabled: false })
     expect(s.compass).toEqual({})
     expect(s.nights).toEqual({})
+  })
+
+  it('v1 to v2 drops the dead settings keys and keeps everything earned', () => {
+    /* A real v1 record: earned state plus the settings blob no component
+       ever read. The earned state survives byte for byte; settings go. */
+    const v1 = {
+      stars: { bn: { 'bn-ka': { litAt: 'x', verification: 'machine', lastReview: 'x', intervalDays: 7 } } },
+      nights: { bn: { 'bn-n01': { completedAt: 'x', minutes: 27 } } },
+      settings: { reducedAudio: true, listenerModeEnabled: true },
+    }
+    const s = migrateLangProgress(v1, 1)
+    expect(s.stars.bn['bn-ka'].verification).toBe('machine')
+    expect(s.nights.bn['bn-n01'].minutes).toBe(27)
+    expect('settings' in s).toBe(false)
+    expect(Object.keys(s).sort()).toEqual(['compass', 'contracts', 'nights', 'sheets', 'stars'])
   })
 })
 
@@ -73,6 +85,32 @@ describe('star lighting', () => {
     // Wavering is derived, not stored: the record still holds its light.
     expect(overdue.litAt).toBe(star.litAt)
     expect(overdue.verification).toBe('self')
+  })
+
+  it('keeps the strongest class ever earned: machine re-lit by self stays machine', () => {
+    const s = useLangProgress.getState()
+    s.lightStar('bn', 'bn-ka', 'machine')
+    useLangProgress.getState().lightStar('bn', 'bn-ka', 'self')
+    const star = useLangProgress.getState().stars.bn['bn-ka']
+    // The class never downgrades; the schedule still moved to the next rung.
+    expect(star.verification).toBe('machine')
+    expect(star.intervalDays).toBe(3)
+  })
+
+  it('upgrades the class when a stronger grading re-lights: self then machine is machine', () => {
+    const s = useLangProgress.getState()
+    s.lightStar('bn', 'bn-ka', 'self')
+    useLangProgress.getState().lightStar('bn', 'bn-ka', 'machine')
+    expect(useLangProgress.getState().stars.bn['bn-ka'].verification).toBe('machine')
+  })
+
+  it('ranks the classes machine over listener over self, both argument orders', () => {
+    expect(strongerVerification('machine', 'self')).toBe('machine')
+    expect(strongerVerification('self', 'machine')).toBe('machine')
+    expect(strongerVerification('listener', 'self')).toBe('listener')
+    expect(strongerVerification('self', 'listener')).toBe('listener')
+    expect(strongerVerification('machine', 'listener')).toBe('machine')
+    expect(strongerVerification('self', 'self')).toBe('self')
   })
 
   it('a failed review resets the rhythm but never unlights (never punitive)', () => {
@@ -113,6 +151,21 @@ describe('night completion', () => {
     expect(night.minutes).toBe(37)
     expect(night.completedAt).toBe(first)
   })
+
+  it('records deferred blocks on the completion, honest about being partial', () => {
+    useLangProgress.getState().completeNight('bn', 'bn-n03', 20, ['bn-n03-b5', 'bn-n03-b6'])
+    const night = useLangProgress.getState().nights.bn['bn-n03']
+    expect(night.deferredBlockIds).toEqual(['bn-n03-b5', 'bn-n03-b6'])
+    expect(night.minutes).toBe(20)
+  })
+
+  it('a re-sitting that defers nothing clears the deferral record', () => {
+    useLangProgress.getState().completeNight('bn', 'bn-n03', 20, ['bn-n03-b5'])
+    useLangProgress.getState().completeNight('bn', 'bn-n03', 8)
+    const night = useLangProgress.getState().nights.bn['bn-n03']
+    expect(night.deferredBlockIds).toBeUndefined()
+    expect(night.minutes).toBe(28)
+  })
 })
 
 describe('compass and contract', () => {
@@ -139,6 +192,27 @@ describe('compass and contract', () => {
     expect(c.templateId).toBe('bn-heritage-speaker')
     expect(c.signedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(c.promises).toEqual(promises)
+    expect(c.archived).toBeUndefined()
+  })
+
+  it('re-signing archives the standing contract instead of overwriting it, oldest first', () => {
+    const s = useLangProgress.getState()
+    s.signContract('bn', 'bn-contract-letter-home', ['first promise'])
+    useLangProgress.getState().signContract('bn', 'bn-contract-first-steps', ['second promise'])
+    useLangProgress.getState().signContract('bn', 'bn-contract-letter-home', ['third promise'])
+    const c = useLangProgress.getState().contracts.bn
+    expect(c.templateId).toBe('bn-contract-letter-home')
+    expect(c.promises).toEqual(['third promise'])
+    expect(c.archived).toHaveLength(2)
+    expect(c.archived?.[0].templateId).toBe('bn-contract-letter-home')
+    expect(c.archived?.[0].promises).toEqual(['first promise'])
+    expect(c.archived?.[1].templateId).toBe('bn-contract-first-steps')
+    // Archived records are flat: no nested archive inside an archive entry.
+    expect(c.archived?.every((a) => !('archived' in a))).toBe(true)
+    // Signing on a different track never touches this one.
+    useLangProgress.getState().signContract('ar', 'ar-x', ['other road'])
+    expect(useLangProgress.getState().contracts.bn.archived).toHaveLength(2)
+    expect(useLangProgress.getState().contracts.ar.archived).toBeUndefined()
   })
 })
 

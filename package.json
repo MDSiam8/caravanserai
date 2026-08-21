@@ -17,7 +17,10 @@
     "check:rtl-layout": "tsx scripts/check-rtl-layout.ts",
     "check:contract": "tsx scripts/check-contract.ts",
     "check:audio-ledger": "tsx scripts/check-audio-ledger.ts",
-    "check:assay": "tsx scripts/check-assay.ts"
+    "check:assay": "tsx scripts/check-assay.ts",
+    "check:nights": "tsx scripts/check-nights.ts",
+    "check:anchors": "tsx scripts/check-anchors.ts",
+    "check:surfaces": "tsx scripts/check-surfaces.ts"
   },
   "dependencies": {
     "react": "^19.2.7",

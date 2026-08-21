@@ -147,7 +147,7 @@ export function Keyboard({ onKey }: { onKey: (action: KeyAction) => void }) {
               key={k.value}
               type="button"
               className={k.sign ? 'kbd-key kbd-sign' : 'kbd-key'}
-              lang="bn"
+              lang="bn" translate="no"
               aria-label={k.roman}
               onMouseDown={hold}
               onClick={() => onKey({ type: 'char', value: k.value })}
