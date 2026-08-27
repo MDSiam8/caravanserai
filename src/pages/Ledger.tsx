@@ -1,24 +1,33 @@
 /**
  * The Frequency Ledger, published whole — the app's central honesty
- * artifact. The contract's promise is measured coverage of this exact
- * list, so the list itself must be a real, readable page: every entry
- * with its glyph, romanization, gloss, kind, anchor, teaching night and
- * audio status, grouped under the night that teaches it.
+ * artifact, bound as the Observatory's atlas plates. The contract's
+ * promise is measured coverage of this exact list, so the list itself
+ * must be a real, readable page: every entry with its glyph,
+ * romanization, gloss, kind, anchor, teaching night and audio status,
+ * one brass-framed plate per teaching night, with the lamp following
+ * the plate you are reading.
  *
  * The deliberate choice: this page hides nothing and decorates nothing.
  * Pending audio is written down as a debt, an image anchor is named the
  * weakest tether, and rows for unwritten nights do not exist because the
  * ledger only holds what the built road actually teaches.
+ *
+ * Bridges: entries may carry cross-script memory hooks. A bridge renders
+ * only for a learner who declared its script at the Compass (the carries
+ * flags); a hook for a script you cannot read is noise, so it stays
+ * folded, and a quiet note says a bridge rests there for other
+ * travelers. Bridges are hooks, never history claims.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { LedgerEntry, Track } from '@content/types'
+import type { Bridge, LedgerEntry, Track } from '@content/types'
 import { trackById } from '@content/index'
 import { getAudio } from '@/state/audio'
+import { bridgesVisible, useLangProgress, type Carries } from '@/state/progress'
 import { useTitle } from '@/lib/title'
-import { MsFrame } from '@/scene/frame'
 import { NightGround } from '@/components/chrome/ground'
 import { RoadLine } from '@/components/chrome/RoadLine'
+import { LampRail } from '@/components/chrome/lamp'
 
 const KIND_ORDER = ['letter', 'sign', 'conjunct', 'numeral', 'word', 'phrase'] as const
 const KIND_PLURAL: Record<(typeof KIND_ORDER)[number], string> = {
@@ -28,6 +37,18 @@ const KIND_PLURAL: Record<(typeof KIND_ORDER)[number], string> = {
   numeral: 'numerals',
   word: 'words',
   phrase: 'phrases',
+}
+
+const BRIDGE_KIND_WORD: Record<Bridge['kind'], string> = {
+  'looks-like': 'looks like',
+  'sounds-like': 'sounds like',
+  contrast: 'keep them apart',
+}
+
+/** Who a folded bridge is for, named plainly for the quiet note. */
+const BRIDGE_TRAVELER: Record<Exclude<Bridge['requires'], 'none'>, string> = {
+  'arabic-script': 'travelers who read Arabic script',
+  'latin-cursive': 'travelers who write cursive Latin',
 }
 
 function anchorPhrase(entry: LedgerEntry, byId: Map<string, LedgerEntry>): string {
@@ -52,44 +73,72 @@ function audioStatus(entry: LedgerEntry, seedPresent: Record<string, boolean>): 
     : 'will play your own recording once you make it'
 }
 
-/* Page-owned styles, ledgx-prefixed; shared stylesheets belong to other
-   surfaces. Manuscript index language: ink rules, vermilion rubrics. */
+/** The quiet note for bridges the carries flags keep folded. */
+function hiddenBridgeNote(hidden: Bridge[]): string {
+  const whoSet = [...new Set(hidden.map((b) => (b.requires === 'none' ? '' : BRIDGE_TRAVELER[b.requires])))].filter(Boolean)
+  const who = whoSet.join(' and ')
+  const one = hidden.length === 1
+  return `${one ? 'A bridge' : 'Bridges'} rest${one ? 's' : ''} here for ${who}. Declare that script at the Compass and it will show.`
+}
+
+/* Page-owned styles, ledgx-prefixed; the shared Observatory vocabulary
+   (.chart, .fillet, .charth, .rubric, the half-shadow) lives in
+   scribe-road.css. Atlas-plate language: brass hairline rules, engraved
+   counts, bridge notes hung on a brass rule. */
 const LEDGER_CSS = `
 .ledgx { background: transparent; }
-.ledgx-counts { text-align: center; margin-top: var(--s3); font-size: var(--fs-2); color: var(--sr-cream-dim); letter-spacing: 0.04em; }
+.ledgx .chart { margin-top: var(--s6); }
+.ledgx-counts { text-align: center; margin-top: var(--s3); font-size: var(--fs-2); color: var(--sr-skydim); letter-spacing: 0.04em; }
 .ledgx-counts b { color: var(--sr-cream); font-weight: 600; }
-/* .sroad section carries page-scale padding in the shared sheet; these
-   are index groups inside one panel, so reset it. */
-.ledgx .ledgx-night { padding: 0; overflow: visible; margin-top: var(--s6); }
-.ledgx .ledgx-night:first-of-type { margin-top: var(--s3); }
-.ledgx-nighthead { text-align: center; }
-.ledgx-nighthead .rubric { margin-bottom: 2px; }
-.ledgx-nighthead a { display: inline-block; padding: 6px 14px; font-family: var(--font-scribe); font-size: var(--fs-4); color: var(--sr-cream); text-decoration: none; }
+.ledgx-nighthead a { display: inline-block; font-size: inherit; color: var(--sr-cream); text-decoration: none; }
 .ledgx-nighthead a:hover { color: var(--sr-gold-hi); }
-.ledgx-nighthead .plain { font-family: var(--font-scribe); font-size: var(--fs-4); color: var(--sr-cream); }
-.ledgx-rows { list-style: none; margin-top: var(--s3); }
+.ledgx-nighthead .plain { color: var(--sr-cream); }
+.ledgx-rows { list-style: none; margin-top: var(--s4); }
 .ledgx-rows li {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(52px, auto) minmax(0, 1fr);
-  gap: var(--s4);
+  grid-template-columns: minmax(52px, auto) minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--s3) var(--s4);
   align-items: start;
   padding: var(--s3) var(--s2);
+  background: linear-gradient(90deg, rgba(201, 162, 81, 0.28), rgba(201, 162, 81, 0.05) 60%, transparent) no-repeat bottom / 100% 1px;
 }
-.ledgx-rows li::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 6%;
-  right: 6%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(194, 180, 148, 0.32), transparent);
+.ledgx-rows li:last-child { background: none; }
+.ledgx-rows li > .ledgx-body:last-child { grid-column: 2 / -1; }
+@media (max-width: 760px) {
+  .ledgx-rows li { grid-template-columns: minmax(44px, auto) minmax(0, 1fr); }
+  .ledgx-rows li > .ledgx-bridges { grid-column: 2; }
 }
-.ledgx-rows li:first-child::before { display: none; }
 .ledgx-glyph { font-family: var(--font-bengali); font-size: var(--fs-6); line-height: 1.2; color: var(--sr-cream); text-align: center; }
-.ledgx-body p { font-family: var(--font-scribe); font-size: var(--fs-3); color: var(--sr-cream); }
+.ledgx-body p { font-size: var(--fs-3); color: var(--sr-cream); }
 .ledgx-body .roman { font-weight: 600; }
-.ledgx-meta { margin-top: 3px; font-size: var(--fs-1); color: var(--sr-cream-dim); font-family: var(--font-ui); }
+.ledgx-meta { margin-top: 3px; font-size: var(--fs-1); color: var(--sr-skydim); }
+/* the bridges column: memory hooks hung on a brass rule */
+.ledgx-bridges { display: grid; gap: var(--s3); }
+.ledgx-bridge {
+  padding-left: 12px;
+  background: linear-gradient(to bottom, transparent 6%, rgba(201, 162, 81, 0.55) 6% 94%, transparent 94%) no-repeat left top / 2px 100%;
+  font-size: var(--fs-2);
+  font-style: italic;
+  color: var(--sr-cream);
+  line-height: 1.55;
+}
+.ledgx-bridge b {
+  display: block;
+  font-style: normal;
+  font-weight: 600;
+  font-size: var(--fs-1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sr-brass);
+}
+.ledgx-bridge-hidden {
+  padding-left: 12px;
+  background: linear-gradient(to bottom, transparent 6%, rgba(147, 162, 196, 0.35) 6% 94%, transparent 94%) no-repeat left top / 2px 100%;
+  font-size: var(--fs-1);
+  font-style: italic;
+  color: var(--sr-skydim);
+  line-height: 1.55;
+}
 .ledgx-back { text-align: center; margin-top: var(--s6); }
 `
 
@@ -100,8 +149,30 @@ export default function LedgerPage() {
   return <LedgerView track={track} />
 }
 
+function BridgeCell({ bridges, carries }: { bridges: Bridge[]; carries: Carries }) {
+  const shown = bridges.filter((b) => bridgesVisible(b, carries))
+  const hidden = bridges.filter((b) => !bridgesVisible(b, carries))
+  if (shown.length === 0 && hidden.length === 0) return null
+  return (
+    <div className="ledgx-bridges">
+      {shown.map((b, i) => (
+        <p className="ledgx-bridge" key={i} data-bridge data-bridge-kind={b.kind}>
+          <b>{BRIDGE_KIND_WORD[b.kind]}</b>
+          {b.note}
+        </p>
+      ))}
+      {hidden.length > 0 && (
+        <p className="ledgx-bridge-hidden" data-bridge-hidden>
+          {hiddenBridgeNote(hidden)}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function LedgerView({ track }: { track: Track }) {
   const byId = useMemo(() => new Map(track.ledger.map((e) => [e.id, e])), [track])
+  const carries = useLangProgress((s) => s.carries)
 
   const nights = useMemo(() => {
     const grouped = new Map<number, LedgerEntry[]>()
@@ -157,7 +228,8 @@ function LedgerView({ track }: { track: Track }) {
       <RoadLine here="ledger" />
       <div className="sroad ledgx">
         <style>{LEDGER_CSS}</style>
-        <div className="pagecol" style={{ maxWidth: 1000 }}>
+        <LampRail />
+        <div className="pagecol">
           <div className="pagehead">
             <h1>
               The <span className="gild">Frequency Ledger</span>
@@ -173,46 +245,49 @@ function LedgerView({ track }: { track: Track }) {
             </p>
           </div>
 
-          <div className="panel">
-            <MsFrame />
-            {nights.map(([nightIndex, rows]) => {
-              const night = track.nights.find((n) => n.index === nightIndex)
-              return (
-                <section className="ledgx-night" key={nightIndex} aria-label={`Night ${nightIndex}`}>
-                  <div className="ledgx-nighthead">
-                    <p className="rubric">night {nightIndex}</p>
+          {nights.map(([nightIndex, rows]) => {
+            const night = track.nights.find((n) => n.index === nightIndex)
+            return (
+              <section className="chart" data-station key={nightIndex} aria-label={`Night ${nightIndex}`}>
+                <div className="fillet" aria-hidden="true">
+                  <i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
+                </div>
+                <div className="ledgx-nighthead">
+                  <p className="rubric">night {nightIndex}</p>
+                  <h2 className="charth">
                     {night ? (
                       <Link to={`/night/${track.id}/${night.id}`}>{night.title}</Link>
                     ) : (
-                      <p className="plain">not built yet</p>
+                      <span className="plain">not built yet</span>
                     )}
-                  </div>
-                  <ul className="ledgx-rows">
-                    {rows.map((entry) => (
-                      <li key={entry.id} data-ledger-entry={entry.id}>
-                        <span className="ledgx-glyph" lang="bn" translate="no">
-                          {entry.text.replace('◌', '')}
-                        </span>
-                        <div className="ledgx-body">
-                          <p>
-                            <span className="roman">{entry.roman}</span> · {entry.gloss}
-                          </p>
-                          <p className="ledgx-meta">
-                            {entry.kind} · {anchorPhrase(entry, byId)} · {audioStatus(entry, seedPresent)}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )
-            })}
-            <p className="ledgx-back">
-              <Link className="inkbtn" to="/sky">
-                Back to the sky, where these light
-              </Link>
-            </p>
-          </div>
+                  </h2>
+                </div>
+                <ul className="ledgx-rows">
+                  {rows.map((entry) => (
+                    <li key={entry.id} data-ledger-entry={entry.id}>
+                      <span className="ledgx-glyph" lang="bn" translate="no">
+                        {entry.text.replace('◌', '')}
+                      </span>
+                      <div className="ledgx-body">
+                        <p>
+                          <span className="roman">{entry.roman}</span> · {entry.gloss}
+                        </p>
+                        <p className="ledgx-meta">
+                          {entry.kind} · {anchorPhrase(entry, byId)} · {audioStatus(entry, seedPresent)}
+                        </p>
+                      </div>
+                      {entry.bridges && entry.bridges.length > 0 && <BridgeCell bridges={entry.bridges} carries={carries} />}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+          <p className="ledgx-back">
+            <Link className="inkbtn" to="/sky">
+              Back to the sky, where these light
+            </Link>
+          </p>
         </div>
       </div>
     </>

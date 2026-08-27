@@ -23,7 +23,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EarPayload, Misconception } from '@content/types'
 import { useResolvedAudio } from '@/state/audio'
 import { AudioInk } from './AudioInk'
-import { OptionGroup } from './OptionGroup'
+import { OptionGroup, ringEligible } from './OptionGroup'
 import './mechanics.css'
 
 /* ── Deterministic shuffle, adjacent rounds guaranteed distinct ──────── */
@@ -231,6 +231,8 @@ export function Ear({ payload, misconceptions, pendingRoman, streakTarget = 2, o
         }}
         disabled={!!verdict || done}
         script
+        dropped={!!verdict}
+        earnedIndex={verdict?.correct ? selected : null}
       />
 
       {/* The scribe's annotation reads before the road on: verdict first,
@@ -247,12 +249,12 @@ export function Ear({ payload, misconceptions, pendingRoman, streakTarget = 2, o
 
       <div className="mech-actions">
         {!verdict && !done && (
-          <button type="button" className="btn" disabled={selected === null} onClick={check}>
-            Check the spelling
+          <button type="button" className="bplate" disabled={selected === null} onClick={check}>
+            {ringEligible(payload.options.map((o) => o.text), true) ? 'Drop the alidade' : 'Check the spelling'}
           </button>
         )}
         {verdict && !done && (
-          <button type="button" className="btn" onClick={nextRound}>
+          <button type="button" className="bplate" onClick={nextRound}>
             {verdict.correct ? 'Again, to make it a run' : 'Try a fresh round'}
           </button>
         )}

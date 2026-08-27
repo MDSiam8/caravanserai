@@ -8,7 +8,7 @@
  */
 import { useRef, useState } from 'react'
 import type { MeaningPayload, Misconception } from '@content/types'
-import { OptionGroup } from './OptionGroup'
+import { OptionGroup, ringEligible } from './OptionGroup'
 import './mechanics.css'
 
 export interface MeaningProps {
@@ -67,6 +67,8 @@ export function Meaning({ payload, misconceptions, onFirstAnswer, onComplete }: 
         /* Presentation only: when every option is Bengali script, let the
            script lead at manuscript size, exactly as the Ear does. */
         script={payload.options.every((o) => /[ঀ-৿]/.test(o.text))}
+        dropped={!!verdict}
+        earnedIndex={verdict?.correct ? selected : null}
       />
 
       {/* The annotation reads before the road on: verdict first, directly
@@ -82,14 +84,19 @@ export function Meaning({ payload, misconceptions, onFirstAnswer, onComplete }: 
 
       <div className="mech-actions">
         {!verdict && !done && (
-          <button type="button" className="btn" disabled={selected === null} onClick={check}>
-            Check
+          <button type="button" className="bplate" disabled={selected === null} onClick={check}>
+            {ringEligible(
+              payload.options.map((o) => o.text),
+              payload.options.every((o) => /[ঀ-৿]/.test(o.text))
+            )
+              ? 'Drop the alidade'
+              : 'Check'}
           </button>
         )}
         {verdict && !verdict.correct && (
           <button
             type="button"
-            className="btn"
+            className="bplate"
             onClick={() => {
               setSelected(null)
               setVerdict(null)

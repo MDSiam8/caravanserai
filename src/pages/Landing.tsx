@@ -590,9 +590,9 @@ export function Landing() {
               <p className="kicker">languages.siamacademy.org</p>
               <h1 className="wordmark">The Caravanserai</h1>
               <p className="lede">
-                Learn to read, write, and speak a language you have reasons to love. <b>Thirty nights, thirty honest minutes a night</b>,
-                against a promise you can check: a published word ledger, a dated personal contract, and a night 30 Proof that examines
-                exactly what was promised. Local and private. Free today.
+                Learn to read, write, and speak a language you have reasons to love. <b>Thirty nights, one honest hour a night</b>,
+                walkable as two sittings, against a promise you can check: a published word ledger, a dated personal contract, and a
+                night 30 Proof that examines exactly what was promised. Local and private. Free today.
               </p>
               <p className="creed">
                 The scribe reads the road by the letters in the sky: the scripts stand overhead as constellations, and every letter you earn
@@ -752,7 +752,8 @@ export function Landing() {
               </div>
             </div>
             <p className="nightline">
-              A night is <b>thirty honest minutes</b>: five of review, twenty of new material, five of production into something you keep.
+              A night is <b>one honest hour</b>: old ink first, then new letters, then production into something you keep. Two sittings
+              are welcome, and the road holds your place. By night 30 you will read a letter home, and answer it.
             </p>
             <Divider />
             <p className="colophon">

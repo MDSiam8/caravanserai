@@ -60,6 +60,22 @@ export interface AssayItem {
   payload: EarPayload | ScribePayload | DecoderPayload | MeaningPayload
 }
 
+/* ── Bridges (cross-script memory hooks) ─────────────────────────────── */
+/**
+ * A bridge is a memory HOOK, never a history claim: "tilt a cursive m and
+ * you have ম's belly" helps the hand remember; it says nothing about where
+ * the letter came from. Bridges are compass-aware: `requires` names the
+ * script knowledge a learner must have declared (the `carries` flags in the
+ * progress store) before this bridge renders. 'none' renders for everyone.
+ * A 'contrast' bridge separates look-alikes and must name both glyphs it
+ * contrasts in its note (validate:content enforces this).
+ */
+export interface Bridge {
+  requires: 'none' | 'latin-cursive' | 'arabic-script'
+  kind: 'looks-like' | 'sounds-like' | 'contrast'
+  note: string
+}
+
 /* ── The Frequency Ledger ────────────────────────────────────────────── */
 /**
  * The exact list of what a track promises. `check:ledger` proves every entry
@@ -89,6 +105,8 @@ export interface LedgerEntry {
   taughtNight: number
   /** Audio asset id, declared-pending, or a learner-seeded recording. */
   audio: AudioRef
+  /** Cross-script memory hooks; rendered only when the compass allows. */
+  bridges?: Bridge[]
 }
 
 /* ── Misconceptions (law 4) ──────────────────────────────────────────── */
@@ -169,6 +187,76 @@ export interface ReviewPayload {
   intro: string
 }
 
+/* ── Deeper Night mechanics (the Observatory set) ────────────────────── */
+
+/**
+ * The brass punch bench: build the target from sorted pieces. 'assemble'
+ * shows the model; 'forge' works from prompt alone. `sorts` are the trays of
+ * pieces on the bench; validate:content proves they can actually compose
+ * every grapheme cluster of the target.
+ */
+export interface BenchPayload {
+  kind: 'bench'
+  mode: 'assemble' | 'forge'
+  target: string
+  sorts: string[]
+  prompt: string | AudioRef
+  hints: [string, string, string]
+}
+
+/**
+ * The gauntlet: a run of quick rounds under one honest, visible window per
+ * round. Running out never fails the learner; it marks the round overtime.
+ * Every option carries teaching feedback, like every MCQ in the house.
+ */
+export interface GauntletPayload {
+  kind: 'gauntlet'
+  windowSeconds: number
+  rounds: {
+    prompt: string
+    options: { text: string; correct?: true; misconceptionId?: string; feedback: string }[]
+  }[]
+}
+
+/**
+ * The ladder: re-read a known text against your own earlier time. The
+ * baseline lives in the progress store (ladderBaselines); the only rival is
+ * yesterday's you.
+ */
+export interface LadderPayload {
+  kind: 'ladder'
+  text: string
+  ledgerIds: string[]
+}
+
+/** The error hunt: one word in the line is wrong; find it, name why. */
+export interface ErrorHuntPayload {
+  kind: 'errorhunt'
+  words: string[]
+  wrongIndex: number
+  correctForm: string
+  misconceptionId: string
+  feedback: string
+}
+
+/** Yesterday's Ink: free recall of earlier targets before any new ink. */
+export interface RecallPayload {
+  kind: 'recall'
+  targets: string[]
+  prompt: string
+}
+
+/**
+ * The reply: the night's closing production beat. The learner composes a
+ * real line from frames; what they write is kept in the progress store
+ * (replyLines) as their own growing letter home.
+ */
+export interface ReplyPayload {
+  kind: 'reply'
+  frames: { text: string; gloss: string }[]
+  intro: string
+}
+
 export type MechanicPayload =
   | EarPayload
   | ScribePayload
@@ -176,6 +264,12 @@ export type MechanicPayload =
   | MeaningPayload
   | RecordPayload
   | ReviewPayload
+  | BenchPayload
+  | GauntletPayload
+  | LadderPayload
+  | ErrorHuntPayload
+  | RecallPayload
+  | ReplyPayload
 
 /* ── Nights and beats ────────────────────────────────────────────────── */
 export type BeatName = 'spark' | 'learn' | 'checkpoint' | 'practice' | 'challenge' | 'apply' | 'echo'
@@ -195,7 +289,7 @@ export interface NightBlock {
    * anatomy notes and stroke narration. Presentation only; nothing grades
    * against it.
    */
-  specimen?: { glyph: string; roman: string; name: string; anatomy: string; strokes: string[] }
+  specimen?: { glyph: string; roman: string; name: string; anatomy: string; strokes: string[]; bridges?: Bridge[] }
 }
 
 export interface Night {

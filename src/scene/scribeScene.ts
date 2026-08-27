@@ -356,7 +356,7 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
 
   /* ---------- the letterform constellations ---------- */
   function sampleMask(mask1x: HTMLCanvasElement, gw: number, gh: number, count: number, minDist: number, rnd: () => number) {
-    const g = mask1x.getContext('2d')
+    const g = mask1x.getContext('2d', { willReadFrequently: true })
     const pts: [number, number][] = []
     if (g) {
       const data = g.getImageData(0, 0, gw, gh).data
@@ -481,7 +481,22 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
     return c
   }
 
+  /** Metric signature of the glyph faces: if fonts.ready lands and none of
+   *  the measured widths moved, the first bake was already right and the
+   *  rebuild (8 glyph bakes + mask readbacks) is skipped entirely. */
+  function glyphMetricsSig(): string {
+    const g = document.createElement('canvas').getContext('2d')
+    if (!g) return ''
+    return SCENE_TRACKS.map((t) => {
+      g.font = '700 64px ' + t.family
+      const m = g.measureText(t.skyGlyph)
+      return [m.width, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((v) => Math.round(v * 4)).join(':')
+    }).join(',')
+  }
+  let constSig = ''
+
   function buildConstellations(): void {
+    constSig = glyphMetricsSig()
     const wide = W >= 760
     const S = wide ? Math.max(92, Math.min(W * 0.105, 160)) : Math.max(54, Math.min(W * 0.155, 84))
     const pos: Record<string, [number, number]> = wide
@@ -502,7 +517,9 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
       const mask1x = document.createElement('canvas')
       mask1x.width = gw
       mask1x.height = gh
-      const m1 = mask1x.getContext('2d')
+      /* first getContext call decides the backing: keep this throwaway mask
+         CPU-backed so sampleMask's getImageData readback is cheap */
+      const m1 = mask1x.getContext('2d', { willReadFrequently: true })
       if (m1) {
         m1.font = '700 ' + fs + 'px ' + t.family
         m1.textAlign = 'center'
@@ -1235,12 +1252,29 @@ export function mountScribeScene(opts: ScribeSceneOptions): ScribeSceneHandle {
 
   /* rebuild letter constellations once real fonts have arrived */
   if (document.fonts?.ready) {
-    void document.fonts.ready.then(() => {
-      if (destroyed || !W) return
-      buildConstellations()
-      buildStatic()
-      if (!running) render(T)
-    })
+    /* Canvas text does not trigger webfont fetches, and the landing may
+       render no DOM text in these faces — so a registered webfont
+       (index.html's Noto Sans Bengali) would silently shadow a same-named
+       system font forever and the glyphs would stay on their fallbacks.
+       After fonts.ready (the @font-face rules are registered by then),
+       explicitly load each sky face, then rebuild only if a metric moved. */
+    void document.fonts.ready
+      .then(() =>
+        Promise.all(
+          SCENE_TRACKS.map((t) =>
+            document.fonts.load ? document.fonts.load('700 64px ' + t.family, t.skyGlyph).catch(() => []) : []
+          )
+        )
+      )
+      .then(() => {
+        if (destroyed || !W) return
+        /* fonts that were already active at first bake change no metric:
+           skip the rebuild instead of re-baking eight glyph canvases */
+        if (glyphMetricsSig() === constSig) return
+        buildConstellations()
+        buildStatic()
+        if (!running) render(T)
+      })
   }
 
   buildAll()

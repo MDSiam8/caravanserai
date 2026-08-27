@@ -16,7 +16,7 @@
  */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Compass, SkillAxis, SkillLevel, Verification } from '@content/types'
+import type { Bridge, Compass, SkillAxis, SkillLevel, Verification } from '@content/types'
 
 /* ── Shapes ──────────────────────────────────────────────────────────── */
 
@@ -85,6 +85,22 @@ export interface Scoresheet {
   items: Record<string, ScoresheetItem>
 }
 
+/**
+ * What the learner declared they already carry: script knowledge from another
+ * life. Both are ASKED at the compass — latinCursive too, never assumed from
+ * locale or anything else. Bridges gate on these flags via `bridgesVisible`.
+ */
+export interface Carries {
+  arabicScript: boolean
+  latinCursive: boolean
+}
+
+/** One line the learner composed in a reply beat — their own letter home. */
+export interface ReplyLine {
+  nightId: string
+  text: string
+}
+
 /** The persisted data half of the store — what migrate receives and returns. */
 export interface LangProgressData {
   /** trackId → compass. */
@@ -97,6 +113,14 @@ export interface LangProgressData {
   nights: Record<string, Record<string, NightCompletion>>
   /** trackId → sheetId → gate/proof scoresheet. */
   sheets: Record<string, Record<string, Scoresheet>>
+  /** Declared cross-script knowledge. Global, not per track: a learner who
+   * reads Arabic script reads it on every road. Both default false. */
+  carries: Carries
+  /** trackId → the learner's composed reply lines, oldest first. */
+  replyLines: Record<string, ReplyLine[]>
+  /** `trackId:blockId` → the learner's first measured ladder seconds. The
+   * only rival on a ladder is yesterday's you; the baseline is that you. */
+  ladderBaselines: Record<string, number>
 }
 
 interface LangProgressState extends LangProgressData {
@@ -126,6 +150,15 @@ interface LangProgressState extends LangProgressData {
     pass: boolean,
     verification: Verification
   ) => void
+  /** Declare (or amend) carried script knowledge. Merges; never assumes. */
+  setCarries: (carries: Partial<Carries>) => void
+  /** Keep a line the learner composed in a reply beat, appended in order. */
+  addReplyLine: (trackId: string, nightId: string, text: string) => void
+  /**
+   * Record a ladder timing under `trackId:blockId`. The FIRST timing is the
+   * baseline and keeps: later sittings race it, they never replace it.
+   */
+  setLadderBaseline: (trackId: string, blockId: string, seconds: number) => void
 }
 
 /* ── Verification guard (law 6) ──────────────────────────────────────── */
@@ -174,7 +207,25 @@ export function starStatus(star: StarState | undefined, now: number = Date.now()
   return now >= due ? 'wavering' : 'lit'
 }
 
+/* ── Bridges gate ────────────────────────────────────────────────────── */
+
+/**
+ * Whether a bridge may render for this learner. 'none' renders for everyone;
+ * the script-specific bridges render only for a learner who DECLARED that
+ * script at the compass. A bridge for a script you cannot read is not a hook,
+ * it is noise — so absence of the flag hides it, always.
+ */
+export function bridgesVisible(bridge: Pick<Bridge, 'requires'>, carries: Carries): boolean {
+  if (bridge.requires === 'none') return true
+  if (bridge.requires === 'arabic-script') return carries.arabicScript
+  return carries.latinCursive
+}
+
 /* ── Migration ───────────────────────────────────────────────────────── */
+
+export function emptyCarries(): Carries {
+  return { arabicScript: false, latinCursive: false }
+}
 
 export function emptyData(): LangProgressData {
   return {
@@ -183,6 +234,9 @@ export function emptyData(): LangProgressData {
     stars: {},
     nights: {},
     sheets: {},
+    carries: emptyCarries(),
+    replyLines: {},
+    ladderBaselines: {},
   }
 }
 
@@ -194,17 +248,33 @@ export function emptyData(): LangProgressData {
  * dropped. No component ever read those keys; dead schema invites drift.
  * Rebuilding from known keys drops settings for every past version, so the
  * version number only documents the history.
+ *
+ * v2 → v3: three keys appear — `carries` (declared cross-script knowledge,
+ * both flags default FALSE: never assumed, only ever set by the learner's
+ * own answer at the compass), `replyLines`, and `ladderBaselines`. All v2
+ * earned state survives byte for byte. A malformed carries object comes
+ * back as the honest default, never as a guessed true.
  */
 export function migrateLangProgress(persisted: unknown, _version: number): LangProgressData {
   const base = emptyData()
   if (!persisted || typeof persisted !== 'object') return base
   const s = persisted as Partial<LangProgressData>
+  const rawCarries = s.carries as Partial<Carries> | undefined
   return {
     compass: s.compass && typeof s.compass === 'object' ? s.compass : base.compass,
     contracts: s.contracts && typeof s.contracts === 'object' ? s.contracts : base.contracts,
     stars: s.stars && typeof s.stars === 'object' ? s.stars : base.stars,
     nights: s.nights && typeof s.nights === 'object' ? s.nights : base.nights,
     sheets: s.sheets && typeof s.sheets === 'object' ? s.sheets : base.sheets,
+    carries: {
+      arabicScript: rawCarries?.arabicScript === true,
+      latinCursive: rawCarries?.latinCursive === true,
+    },
+    replyLines: s.replyLines && typeof s.replyLines === 'object' ? s.replyLines : base.replyLines,
+    ladderBaselines:
+      s.ladderBaselines && typeof s.ladderBaselines === 'object'
+        ? s.ladderBaselines
+        : base.ladderBaselines,
   }
 }
 
@@ -334,10 +404,35 @@ export const useLangProgress = create<LangProgressState>()(
           }
         })
       },
+
+      setCarries: (carries) =>
+        set((s) => ({
+          carries: {
+            arabicScript: carries.arabicScript ?? s.carries.arabicScript,
+            latinCursive: carries.latinCursive ?? s.carries.latinCursive,
+          },
+        })),
+
+      addReplyLine: (trackId, nightId, text) =>
+        set((s) => ({
+          replyLines: {
+            ...s.replyLines,
+            [trackId]: [...(s.replyLines[trackId] ?? []), { nightId, text }],
+          },
+        })),
+
+      setLadderBaseline: (trackId, blockId, seconds) =>
+        set((s) => {
+          const key = `${trackId}:${blockId}`
+          // The first timing is the baseline and keeps. Racing yesterday's
+          // you only means something if yesterday's you stays on record.
+          if (key in s.ladderBaselines) return s
+          return { ladderBaselines: { ...s.ladderBaselines, [key]: seconds } }
+        }),
     }),
     {
       name: 'lang-progress',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => migrateLangProgress(persisted, version) as LangProgressState,
     }
   )

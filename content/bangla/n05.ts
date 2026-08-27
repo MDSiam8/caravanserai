@@ -1,9 +1,16 @@
 /**
- * Night 5, "The breath twins". Aspiration as one system: eight letters,
- * each with its own portrait, its own words, and its own drill. The জ and ঝ
- * pair moved to night 6 to join য (the other jo) where the same-sound family
- * is taught whole; this module carries exactly the ledger rows taught
- * tonight; the track is assembled in ./index.ts.
+ * Night 5, "The breath twins" — rebuilt to the hour. Aspiration as one
+ * system: eight letters, each with its own portrait, its own bridges, and
+ * its own drill. The জ and ঝ pair lives in night 6 with য (the other jo)
+ * where the same-sound family is taught whole; this module carries exactly
+ * the ledger rows taught tonight; the track is assembled in ./index.ts.
+ *
+ * The night's shape follows the approved anatomy: Yesterday's Ink first,
+ * then review, then the eight portraits, the breath-twin gauntlet (the
+ * night's confusable registry pairs, both directions), two bench blocks
+ * (assemble then forge), the reading wall, a six-question checkpoint, the
+ * long copy of one sentence of THE_LETTER (untaught shapes named honestly),
+ * the ladder against the learner's own baseline, and one line of the reply.
  */
 import type { Night, LedgerEntry, Misconception } from '../types'
 import { pending } from './glyphs'
@@ -45,7 +52,7 @@ export const night: Night = {
   id: 'bn-n05',
   index: 5,
   title: 'The breath twins',
-  promise: 'Eight letters that add a puff of breath to sounds you already own, each with its own portrait, and a wall of fourteen words you can read tonight.',
+  promise: 'The breath twins of six letters you own, the ch pair of cha and chhobi, a gauntlet that drills every pair, and a wall of fourteen words you can read tonight.',
   isGate: false,
   introduces: [
     'bn.l.kha', 'bn.l.gha', 'bn.l.tha', 'bn.l.dha', 'bn.l.pha', 'bn.l.bha', 'bn.l.ca', 'bn.l.cha',
@@ -61,18 +68,31 @@ export const night: Night = {
       mode: 'exposition',
       minutes: 2,
       title: 'Hold your palm to your mouth',
-      prose: 'Say bhat. Feel the puff of air land on your palm. Now say bat, the English word, without it. Your mouth has kept those two apart your whole life without being asked. Tonight the page catches up: one breath rule, eight letters, and by the end a wall of fourteen words you have said at home for years and will now read for the first time.',
+      prose: 'Say bhat. Feel the puff of air land on your palm. Now say bat, the English word, without it. Your mouth has kept those two apart your whole life without being asked. Tonight the page catches up: one breath rule, eight letters, and by the end a wall of fourteen words you have said at home for years and will now read for the first time. It is a full hour, and you can split it into two sittings wherever you like; the road remembers where you stopped.',
+    },
+    {
+      id: 'bn-n05-ink',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 3,
+      title: 'Yesterday’s ink',
+      prose: 'Before any new letter touches the page, yesterday’s ink comes back. No models, no wall to peek at. Say each word out loud first, in your own voice, then write it from memory. If one has faded, that is not a failure; it is exactly the letter that needed this minute.',
+      mechanic: {
+        kind: 'recall',
+        targets: ['দুই', 'তুমি', 'নদী', 'এক'],
+        prompt: 'Write, from memory alone: the word for two, then the word for you, then the word for river, then the word for one. Say each beat out loud before your hand moves.',
+      },
     },
     {
       id: 'bn-n05-steady',
       beat: 'practice',
       mode: 'production',
-      minutes: 3,
-      title: 'Old ink first',
+      minutes: 4,
+      title: 'Old ink, steadied',
       mechanic: {
         kind: 'review',
         count: 6,
-        intro: 'Before new ink, steady the old. A few of your letters have gone soft since you last wrote them. The road brings them back for a minute each, so tonight’s new shapes land on firm ground.',
+        intro: 'A few of your letters have gone soft since you last wrote them. The road brings them back for a minute each, so tonight’s new shapes land on firm ground.',
       },
     },
     {
@@ -87,7 +107,7 @@ export const night: Night = {
       id: 'bn-n05-kha',
       beat: 'learn',
       mode: 'production',
-      minutes: 1,
+      minutes: 2,
       title: 'kho, the k that breathes',
       prose: 'খ is ক with a push of air. Read it inside খাবার, food, খালা, your mother’s sister, and খেলা, play. Its plain twin ক ties a knot in the middle of its body; খ never knots. It flows in two open waves and ends in a small tail.',
       specimen: {
@@ -99,6 +119,18 @@ export const night: Night = {
           'Fall from the head line into a small loop, low on the left.',
           'Climb, then fall again, and end in the short tail below the right side.',
           'Say kho with your palm up as the tail lands.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ক ties a knot in the middle of its body. খ never knots: two open waves and a tail. Knot says ko, open waves say kho.',
+          },
+          {
+            requires: 'arabic-script',
+            kind: 'sounds-like',
+            note: 'You already push rough air for خ when you read Quranic script. Hold খ with that same push from deep in the mouth. A way to hold the sound, nothing more.',
+          },
         ],
       },
       mechanic: {
@@ -117,7 +149,7 @@ export const night: Night = {
       id: 'bn-n05-gha',
       beat: 'learn',
       mode: 'production',
-      minutes: 1,
+      minutes: 2,
       title: 'gho, the g that breathes',
       prose: 'ঘ is গ with breath. Find it in ঘর, home and room, and in ঘাম, the sweat of a hot afternoon. Its left arm curls inward like a wave folding over, the bottom rounds into a bowl, and the right side climbs straight back up to the head line.',
       specimen: {
@@ -129,6 +161,13 @@ export const night: Night = {
           'Curl the left arm in first, like a wave folding over.',
           'Round the bottom of the bowl.',
           'Rise straight up to the head line on the right, and leave the top open.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'গ leaves its left side one plain open curve. ঘ folds that left arm inward like a wave before the bowl. The fold is your mark for the breath.',
+          },
         ],
       },
       mechanic: {
@@ -160,6 +199,13 @@ export const night: Night = {
           'Drop a straight stem from the head line into the belly’s right side.',
           'Check the join: a tail running out along the roof is ত, a stem dropping from the roof is থ.',
         ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ত closes its small loop and runs a tail out along the roof. থ hangs a sealed belly from one straight stem. Roof tail says to, straight stem says tho.',
+          },
+        ],
       },
       mechanic: {
         kind: 'meaning',
@@ -185,7 +231,7 @@ export const night: Night = {
       id: 'bn-n05-dha',
       beat: 'learn',
       mode: 'production',
-      minutes: 1,
+      minutes: 2,
       title: 'dho, the open cup',
       prose: 'ধ is the soft d with breath, and দুধ, milk, ends with it. Say dudh slowly and feel the pushed air close the word. Its plain partner দ is one crescent falling to a point, open toward the right. ধ is the opposite: an open cup facing upward, its left lip curling inward at the rim.',
       specimen: {
@@ -197,6 +243,13 @@ export const night: Night = {
           'Fall on the left, round the bottom, rise on the right.',
           'Curl the left lip inward at the top, like the rim of a jug.',
           'Say dho as you lift the pen. The breath lives in the sound, not in any extra mark.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'দ is a crescent falling to a point, open toward the right. ধ is an open cup facing upward with a curled lip. Point down for do, cup up for dho.',
+          },
         ],
       },
       mechanic: {
@@ -228,6 +281,18 @@ export const night: Night = {
           'Drop a stem through the right lip and tie the small loop.',
           'Say po, then pho. The loop is the puff.',
         ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'প is a bare open bowl. ফ is the same bowl with a stem tied into a small loop on its right lip. Bare bowl po, looped lip pho.',
+          },
+          {
+            requires: 'arabic-script',
+            kind: 'sounds-like',
+            note: 'Many mouths say ফ close to an f. If you read ف, lend its soft lip to ফ and the sound will sit right. A hook for the mouth, nothing more.',
+          },
+        ],
       },
       mechanic: {
         kind: 'meaning',
@@ -253,7 +318,7 @@ export const night: Night = {
       id: 'bn-n05-bha',
       beat: 'learn',
       mode: 'production',
-      minutes: 1,
+      minutes: 2,
       title: 'bho, the triangle that never seals',
       prose: 'ভ bursts open ভাত, rice, and ভাই, brother. It starts exactly like ব, falling and rounding the belly, but where ব seals its top right corner, ভ dives the stroke inward and stops, leaving a small open slit. The burst on your palm and the slit on the page are the same difference.',
       specimen: {
@@ -265,6 +330,13 @@ export const night: Night = {
           'Start like ব: fall on the left, round the belly.',
           'Rise toward the top right corner, then dive the stroke inward and stop.',
           'Leave the slit open. That opening is the whole letter.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ব seals its triangle at the top right corner. ভ dives the last stroke inward and stops, leaving a slit. Sealed corner bo, open slit bho.',
+          },
         ],
       },
       mechanic: {
@@ -283,7 +355,7 @@ export const night: Night = {
       id: 'bn-n05-ca',
       beat: 'learn',
       mode: 'production',
-      minutes: 1,
+      minutes: 2,
       title: 'cho, the ladle',
       prose: 'চ is the ch of চা, tea, চাচা, your father’s brother, and চুল, hair. It hangs like a small ladle: a flat lip tucked under the head line on the right, and a bowl that swings down to a soft point on the left and comes back up.',
       specimen: {
@@ -326,6 +398,13 @@ export const night: Night = {
           'Throw the tail down past the row’s floor.',
           'Curl the tail back to the left and stop.',
         ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'চ ends level with the row and hangs nothing below. ছ closes a small loop and drops a curling tail under the row. The hanging tail is the breath.',
+          },
+        ],
       },
       mechanic: {
         kind: 'meaning',
@@ -345,6 +424,203 @@ export const night: Night = {
             feedback: 'This is to, the soft t from night one. Its closed loop and rightward tail stay level with the row. The chho you want is the one dangling a curl underneath the line of letters.',
           },
         ],
+      },
+    },
+    {
+      id: 'bn-n05-gauntlet',
+      beat: 'practice',
+      mode: 'recognition',
+      minutes: 3,
+      title: 'The twin gauntlet',
+      prose: 'Nine quick rounds, one for every twin pair you met tonight, and a few where the plain letter is the right answer, so guessing breathy every time will not carry you. Each round gives you a short window. Running out never fails you; it only marks the round overtime, honestly.',
+      mechanic: {
+        kind: 'gauntlet',
+        windowSeconds: 10,
+        rounds: [
+          {
+            prompt: 'bhat, the rice on the table. Which spelling?',
+            options: [
+              {
+                text: 'ভাত',
+                correct: true,
+                feedback: 'Yes. The word bursts open with breath, and that burst is ভ, the triangle with the open slit.',
+              },
+              {
+                text: 'বাত',
+                feedback: 'This reads bat, the ache in old joints, a real word. The rice word opens with a burst of air on your palm, and that burst is spelled ভ, never plain ব.',
+              },
+            ],
+          },
+          {
+            prompt: 'kotha, talk. Which spelling carries the breath in the middle?',
+            options: [
+              {
+                text: 'কথা',
+                correct: true,
+                feedback: 'Yes. The middle t pushes air, and the pushed t is থ, the sealed belly hanging from its stem.',
+              },
+              {
+                text: 'কতা',
+                feedback: 'ত is the plain soft t. Say kotha with your palm at your mouth: the middle lands a clear puff on your skin, and that puff is written থ.',
+              },
+            ],
+          },
+          {
+            prompt: 'dudh, the milk. How does it close?',
+            options: [
+              {
+                text: 'দুধ',
+                correct: true,
+                feedback: 'Yes. Plain দ opens it, breathy ধ closes it. Same mouth position twice, but only the second pushes air.',
+              },
+              {
+                text: 'দুদ',
+                feedback: 'Hold your palm up and say dudh to the end. The final d pushes a small burst of air out with it, and that pushed d is ধ, the open cup.',
+              },
+            ],
+          },
+          {
+            prompt: 'khela, play. How does it open?',
+            options: [
+              {
+                text: 'খেলা',
+                correct: true,
+                feedback: 'Yes. khela opens on the breathy খ, the letter of open waves. The e sign stands before it on screen and reads after it.',
+              },
+              {
+                text: 'কেলা',
+                feedback: 'ক is the plain k, and khela does not start plain. Say it with your palm up: the opening k lands a puff. That puff is খ, the twin with no knot.',
+              },
+            ],
+          },
+          {
+            prompt: 'ghor, home and room. Which g?',
+            options: [
+              {
+                text: 'ঘর',
+                correct: true,
+                feedback: 'Yes. ghor opens with breath, and the breathy g is ঘ, the bowl with the folded left arm.',
+              },
+              {
+                text: 'গর',
+                feedback: 'গ is the plain g of gan. The home word opens heavier than that: say ghor with your palm up and feel the push. That push is ঘ.',
+              },
+            ],
+          },
+          {
+            prompt: 'phol, fruit. Which p?',
+            options: [
+              {
+                text: 'ফল',
+                correct: true,
+                feedback: 'Yes. phol opens on ফ, the bowl with the loop tied on its lip. Many families say it close to f, and both ways are yours.',
+              },
+              {
+                text: 'পল',
+                feedback: 'প is the bare bowl, the plain p of pani. The fruit word opens with the breathy twin, the bowl wearing a loop on its right lip: ফ.',
+              },
+            ],
+          },
+          {
+            prompt: 'mach, the fish. How does it close?',
+            options: [
+              {
+                text: 'মাছ',
+                correct: true,
+                feedback: 'Yes. The fish word ends on ছ, the ch-shape that drops its curling tail below the row.',
+              },
+              {
+                text: 'মাচ',
+                feedback: 'চ is the plain ch of cha. Say mach slowly: the ending carries a soft push of breath, and the breathy ch is ছ, the one with the hanging tail.',
+              },
+            ],
+          },
+          {
+            prompt: 'chul, hair. Plain or breathy?',
+            options: [
+              {
+                text: 'চুল',
+                correct: true,
+                feedback: 'Yes, plain. Not every word wants the breathy twin: chul starts on the clean ladle চ, no puff at all.',
+              },
+              {
+                text: 'ছুল',
+                feedback: 'ছ would open the word with a push of air, and chul starts clean. Palm up, say it: nothing lands. When nothing lands, write the plain চ.',
+              },
+            ],
+          },
+          {
+            prompt: 'cha, the tea itself. Which spelling?',
+            options: [
+              {
+                text: 'চা',
+                correct: true,
+                feedback: 'Yes, plain again. cha is the ladle চ wearing the tall aa stroke, and no breath anywhere. Your palm stays dry on this one.',
+              },
+              {
+                text: 'ছা',
+                feedback: 'ছ carries a puff that cha does not have when you say it. Hold your palm up: the tea word lands nothing. Plain sound, plain letter: চ.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-bench1',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 3,
+      title: 'The bench: build the fish',
+      prose: 'Now the bench. The word sits above it as a model; the trays below hold pieces, and two of them look almost right. Build মাছ, the fish, piece by piece, and mind which ch-shape hangs a tail.',
+      mechanic: {
+        kind: 'bench',
+        mode: 'assemble',
+        target: 'মাছ',
+        sorts: ['ম', 'া', 'ছ', 'চ'],
+        prompt: 'mach, the fish. Match the model above the bench, one piece at a time.',
+        hints: [
+          'Three pieces: the m, the tall aa stroke, and the breathy ch.',
+          'Two ch-shapes sit in the trays. The fish ends on the one with the tail below the row.',
+          'Say ma, then ch, and place a piece for each beat.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-bench2',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 3,
+      title: 'The bench: forge the food',
+      prose: 'Same bench, no model this time. You know the word for food better than any page does. Say it, hear its two beats, and punch it from the trays cold.',
+      mechanic: {
+        kind: 'bench',
+        mode: 'forge',
+        target: 'খাবার',
+        sorts: ['খ', 'ক', 'া', 'ব', 'র', 'ল'],
+        prompt: 'khabar, the food itself. No model. Two beats, kha-bar: build what you hear.',
+        hints: [
+          'Five pieces in all: a breathy k, the tall stroke, the b, the tall stroke again, the r.',
+          'The trays hold both k-shapes. The food word opens with the one that never knots.',
+          'Say kha, place two pieces. Say bar, place three.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-wall',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 3,
+      title: 'The reading wall',
+      prose: 'Fourteen words, every one built from letters you now own, every one a word your family says. Read the wall out loud, slowly. Meaning should arrive half a beat after sound. When a word sticks, say its beats one at a time and try again.',
+      mechanic: {
+        kind: 'decoder',
+        text: 'খাবার খালা খেলা ঘর কথা মাথা থালা দুধ ফুল ফুফু চাচা চুল ছবি ভাই',
+        ledgerIds: [
+          'bn.w.khabar', 'bn.w.khala', 'bn.w.khela', 'bn.w.ghor', 'bn.w.kotha', 'bn.w.matha', 'bn.w.thala',
+          'bn.w.dudh', 'bn.w.phul', 'bn.w.phuphu', 'bn.w.chacha', 'bn.w.chul', 'bn.w.chhobi', 'bn.w.bhai',
+        ],
+        verify: ['self', 'listener'],
       },
     },
     {
@@ -430,6 +706,32 @@ export const night: Night = {
       beat: 'checkpoint',
       mode: 'recognition',
       minutes: 1,
+      title: 'The ear picks the twin: fish',
+      mechanic: {
+        kind: 'ear',
+        audio: pending,
+        options: [
+          {
+            text: 'মাছ',
+            correct: true,
+            feedback: 'Yes. The fish word closes on ছ, the breathy ch with the tail hanging below the row. Your mouth pushes that soft breath every time you say it.',
+          },
+          {
+            text: 'মাচ',
+            feedback: 'চ is the plain ch, and mach does not end plain. Say it slowly: the close carries a push of breath, and the pushed ch is ছ, the shape with the curling tail.',
+          },
+          {
+            text: 'মাস',
+            feedback: 'মাস is a real word, a month, and it ends on the s-sound of স. The fish word ends on a ch with breath in it, and that is ছ. Two real words, one letter apart: worth keeping separate.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-check5',
+      beat: 'checkpoint',
+      mode: 'recognition',
+      minutes: 1,
       title: 'One word, one meaning',
       mechanic: {
         kind: 'meaning',
@@ -452,69 +754,29 @@ export const night: Night = {
       },
     },
     {
-      id: 'bn-n05-wall',
-      beat: 'practice',
-      mode: 'production',
-      minutes: 2,
-      title: 'The reading wall',
-      prose: 'Fourteen words, every one built from letters you now own, every one a word your family says. Read the wall out loud, slowly. Meaning should arrive half a beat after sound. When a word sticks, say its beats one at a time and try again.',
+      id: 'bn-n05-check6',
+      beat: 'checkpoint',
+      mode: 'recognition',
+      minutes: 1,
+      title: 'Which aunt is which',
       mechanic: {
-        kind: 'decoder',
-        text: 'খাবার খালা খেলা ঘর কথা মাথা থালা দুধ ফুল ফুফু চাচা চুল ছবি ভাই',
-        ledgerIds: [
-          'bn.w.khabar', 'bn.w.khala', 'bn.w.khela', 'bn.w.ghor', 'bn.w.kotha', 'bn.w.matha', 'bn.w.thala',
-          'bn.w.dudh', 'bn.w.phul', 'bn.w.phuphu', 'bn.w.chacha', 'bn.w.chul', 'bn.w.chhobi', 'bn.w.bhai',
+        kind: 'meaning',
+        prompt: 'ফুফু. You read it on the wall. Which person in the family is she?',
+        options: [
+          {
+            text: 'your father’s sister',
+            correct: true,
+            feedback: 'Yes. phuphu is your father’s sister, and her name is two beats of the same breathy ফ wearing the u sign twice.',
+          },
+          {
+            text: 'your mother’s sister',
+            feedback: 'Your mother’s sister is খালা, khala, opening on the breathy খ. The two aunts sit on different sides of the family, and Bangla gives each side its own word.',
+          },
+          {
+            text: 'your father’s brother',
+            feedback: 'Your father’s brother is চাচা, chacha, two beats of the plain ladle চ. ফুফু is his sister, and her word breathes through ফ instead.',
+          },
         ],
-        verify: ['self', 'listener'],
-      },
-    },
-    {
-      id: 'bn-n05-copy',
-      beat: 'practice',
-      mode: 'production',
-      minutes: 2,
-      title: 'Type the word for food',
-      mechanic: {
-        kind: 'scribe',
-        mode: 'copy',
-        target: 'খাবার',
-        prompt: 'খাবার',
-        hints: [
-          'Five shapes: খ, the aa stroke, ব, another aa stroke, র.',
-          'Type each consonant first, then its vowel stroke. The keyboard attaches the stroke for you.',
-          'kha-bar, two beats. Say a beat, type a beat.',
-        ],
-      },
-    },
-    {
-      id: 'bn-n05-dict',
-      beat: 'practice',
-      mode: 'production',
-      minutes: 2,
-      title: 'Write what the table says',
-      mechanic: {
-        kind: 'scribe',
-        mode: 'dictation',
-        target: 'দুধ ভাত',
-        prompt: { audio: pending },
-        hints: [
-          'Two words you have heard together at one table your whole life.',
-          'The first word ends in a pushed breath: that final letter is ধ, not দ.',
-          'The second opens with a burst of air: ভ, then the aa stroke, then the plain soft ত.',
-        ],
-      },
-    },
-    {
-      id: 'bn-n05-read',
-      beat: 'challenge',
-      mode: 'production',
-      minutes: 2,
-      title: 'Old words, new words, one line',
-      mechanic: {
-        kind: 'decoder',
-        text: 'নানি চা ভাত মাছ ফল খাবার দুধ',
-        ledgerIds: ['bn.w.nani', 'bn.w.cha', 'bn.w.bhat', 'bn.w.mach', 'bn.w.phol', 'bn.w.khabar', 'bn.w.dudh'],
-        verify: ['self', 'listener'],
       },
     },
     {
@@ -533,6 +795,58 @@ export const night: Night = {
           'One word, one beat: a breathy opening, an aa stroke, a soft closing t.',
           'Type ভ, then the aa stroke, then ত. Strokes follow their consonant on the keyboard.',
           'The opening letter is the triangle with its top right corner left open. The sealed triangle is the plain b.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-copybook',
+      beat: 'apply',
+      mode: 'production',
+      minutes: 4,
+      title: 'The long copy: a line of the letter',
+      prose: 'Every night you copy one sentence of the letter from night one, and every night more of it is truly yours. Tonight’s line: আজ সকালে উঠানে বসে তোর কথা ভাবছিলাম। She sat in the courtyard this morning, thinking of you. Be honest about what you own: জ and ঠ arrive tomorrow night, and ো is a vowel dress for a later night. Copy those three as pictures for now, carefully, and write every other shape as the letter you know it to be. The standing line at the end is the full stop.',
+      mechanic: {
+        kind: 'scribe',
+        mode: 'copy',
+        target: 'আজ সকালে উঠানে বসে তোর কথা ভাবছিলাম।',
+        prompt: 'আজ সকালে উঠানে বসে তোর কথা ভাবছিলাম।',
+        hints: [
+          'Go beat by beat: aj, sho-ka-le, u-tha-ne, bo-she, tor, ko-tha, bhab-chhi-lam.',
+          'কথা is yours since tonight, and so are ভ and ছ inside ভাবছিলাম. Write those with your own hand, not as pictures.',
+          'End with the standing line। It closes the sentence the way a full stop does.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-ladder',
+      beat: 'challenge',
+      mode: 'production',
+      minutes: 5,
+      title: 'The ladder',
+      prose: 'One line, everything so far: words from every night you have walked. Read it aloud at your natural pace. The only rival here is yesterday’s you, and the rail keeps your own mark to beat, no one else’s.',
+      mechanic: {
+        kind: 'ladder',
+        text: 'মা ভাত মাছ ফল চা দুধ খাবার ঘর কথা মাথা নাম পানি সকাল খেলা',
+        ledgerIds: [
+          'bn.w.ma', 'bn.w.bhat', 'bn.w.mach', 'bn.w.phol', 'bn.w.cha', 'bn.w.dudh', 'bn.w.khabar',
+          'bn.w.ghor', 'bn.w.kotha', 'bn.w.matha', 'bn.w.nam', 'bn.w.pani', 'bn.w.shokal', 'bn.w.khela',
+        ],
+      },
+    },
+    {
+      id: 'bn-n05-reply',
+      beat: 'apply',
+      mode: 'production',
+      minutes: 4,
+      title: 'One line home',
+      mechanic: {
+        kind: 'reply',
+        intro: 'Your own letter home grows by one line a night. Tonight, write about food, the oldest subject in every family letter. Take a frame and make it yours, or write your own line from tonight’s letters.',
+        frames: [
+          { text: 'আমি ভাত আর মাছ খাই', gloss: 'I eat rice and fish. The plainest true sentence at any table.' },
+          { text: 'আমি চা খাই', gloss: 'I drink tea. In Bangla you eat your tea, and every kitchen agrees.' },
+          { text: 'ভাই, কেমন আছিস?', gloss: 'Brother, how are you? The same warm opening the letter used on you.' },
+          { text: 'ফুফু আর খালা কেমন আছে', gloss: 'How are my aunts? Both sides of the family in one line.' },
         ],
       },
     },

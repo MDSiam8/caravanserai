@@ -124,7 +124,8 @@ function TraceBoard({ target, onJudged }: { target: string; onJudged: (j: TraceJ
     mctx.font = `${size}px 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif`
     mctx.textAlign = 'center'
     mctx.textBaseline = 'middle'
-    mctx.fillStyle = 'rgba(136, 153, 187, 0.38)'
+    /* Faint brown guide ink on the vellum plate (presentation color only). */
+    mctx.fillStyle = 'rgba(58, 44, 18, 0.30)'
     mctx.fillText(target, w / 2, SLATE_H / 2)
     const ictx = ink.getContext('2d')
     if (ictx) {
@@ -224,7 +225,9 @@ function TraceBoard({ target, onJudged }: { target: string; onJudged: (j: TraceJ
 
   return (
     <div className="trace">
-      <div className="slate" ref={wrapRef}>
+      <div className="slate vellum" ref={wrapRef}>
+        <span className="clamp c-tl" aria-hidden="true" />
+        <span className="clamp c-br" aria-hidden="true" />
         <canvas ref={modelRef} className="slate-model" aria-hidden="true" />
         <canvas
           ref={inkRef}
@@ -242,7 +245,7 @@ function TraceBoard({ target, onJudged }: { target: string; onJudged: (j: TraceJ
         <button type="button" className="btn btn-quiet" onClick={wipe}>
           Wipe the slate
         </button>
-        <button type="button" className="btn" onClick={judge}>
+        <button type="button" className="bplate" onClick={judge}>
           Judge the tracing
         </button>
       </div>
@@ -431,7 +434,7 @@ export function Scribe({ payload, misconceptions, pendingRoman, onFirstAttempt, 
           </label>
           <Keyboard onKey={onKey} />
           <div className="mech-actions">
-            <button type="button" className="btn" disabled={done || value.trim() === ''} onClick={checkTyped}>
+            <button type="button" className="bplate" disabled={done || value.trim() === ''} onClick={checkTyped}>
               Judge the writing
             </button>
           </div>

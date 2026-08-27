@@ -26,6 +26,14 @@ import { KEYS, KEY_ROWS } from './Keyboard'
 import { readTimer, shuffled } from './Ear'
 import { pickReview } from './ReviewBlock'
 import { inferMisconception } from './Scribe'
+import { benchModel, reduceBench, strike } from './Bench'
+import { readGauntletClock, streakOf, tallyGauntlet } from './Gauntlet'
+import { compareRung, readLadderBaseline, writeLadderBaseline } from './Ladder'
+import { huntVerdict } from './ErrorHunt'
+import { canReveal, freshTarget, gradeRecall } from './Recall'
+import { appendReplyLine, nightIdFromHash, settleReply } from './Reply'
+import { useLangProgress } from '@/state/progress'
+import type { ErrorHuntPayload } from '@content/types'
 
 const keyCodepoints = new Set<string>([...KEYS.flatMap((k) => [...k.value]), ' '])
 
@@ -257,5 +265,277 @@ describe('the diff-to-misconception table', () => {
         const id = inferMisconception(a, b)
         if (id !== undefined) expect(registry.has(id)).toBe(true)
       }
+  })
+})
+
+/* ── The Bench ───────────────────────────────────────────────────────── */
+
+describe('the Bench strike (grading through the one grader)', () => {
+  /* মাছ (fish): the a-kar sort merges with the ম sort into one cluster,
+     which is exactly the case the slot mapping must survive. */
+  const sorts = ['ম', 'া', 'ি', 'ছ']
+
+  it('passes an assemble strike whose seated sequence matches the target', () => {
+    const r = strike('মাছ', sorts, [0, 1, 3])
+    expect(r.pass).toBe(true)
+    expect(r.verdict.firstDiff).toBe(-1)
+  })
+
+  it('passes a forge strike the same way: grading never depends on the mode', () => {
+    /* Forge shows no model; the strike is the same sequence judgement. */
+    expect(strike('দিন', ['দ', 'ি', 'ন'], [0, 1, 2]).pass).toBe(true)
+  })
+
+  it('fails a wrong seating and blames the diverging slot from firstDiff', () => {
+    /* Seated মিছ against মাছ: cluster 0 differs, and inside that cluster
+       the wrong sort is the kar in slot 2, not the base in slot 1. */
+    const r = strike('মাছ', sorts, [0, 2, 3])
+    expect(r.pass).toBe(false)
+    expect(r.verdict.firstDiff).toBe(0)
+    expect(r.slot).toBe(1)
+    expect(r.feedback).toContain('slot 2')
+    expect(r.feedback).toContain('মা')
+  })
+
+  it('teaches plainly when the stick stops early', () => {
+    const r = strike('মাছ', sorts, [0, 1])
+    expect(r.pass).toBe(false)
+    expect(r.slot).toBeNull()
+    expect(r.feedback).toContain('ছ')
+  })
+
+  it('names the extra sort when the stick runs past the word', () => {
+    const s2 = ['ম', 'া', 'ছ', 'দ']
+    const r = strike('মাছ', s2, [0, 1, 2, 3])
+    expect(r.pass).toBe(false)
+    expect(r.slot).toBe(3)
+    expect(r.feedback).toContain('slot 4')
+    expect(r.feedback).toContain('দ')
+  })
+})
+
+describe('the Bench pointer model', () => {
+  it('seats a sort on a plain tap: pointerup acts, the synthesized click is swallowed', () => {
+    let m = benchModel(['ক', 'া'])
+    m = reduceBench(m, { type: 'pointerdown', pointerId: 5, sortIdx: 0, x: 10, y: 10 })
+    /* A finger wobble under the slop is still a tap. */
+    m = reduceBench(m, { type: 'pointermove', pointerId: 5, x: 13, y: 11 })
+    m = reduceBench(m, { type: 'pointerup', pointerId: 5, drop: 'off' })
+    expect(m.seated).toEqual([0])
+    expect(m.tray).toEqual([1])
+    expect(m.swallowClick).toBe(true)
+    /* The browser's synthesized click lands somewhere; it must do nothing. */
+    const afterClick = reduceBench(m, { type: 'clickSort', sortIdx: 1 })
+    expect(afterClick.seated).toEqual([0])
+    expect(afterClick.swallowClick).toBe(false)
+    /* A real keyboard click afterwards still works. */
+    const kb = reduceBench(afterClick, { type: 'clickSort', sortIdx: 1 })
+    expect(kb.seated).toEqual([0, 1])
+  })
+
+  it('drags a sort into a slot and swallows the click the drag synthesizes', () => {
+    let m = benchModel(['ক', 'া', 'ন'])
+    m = reduceBench(m, { type: 'clickSort', sortIdx: 2 }) /* seated: [ন] */
+    m = reduceBench(m, { type: 'pointerdown', pointerId: 7, sortIdx: 0, x: 0, y: 0 })
+    m = reduceBench(m, { type: 'pointermove', pointerId: 7, x: 30, y: 0 })
+    expect(m.session?.dragging).toBe(true)
+    m = reduceBench(m, { type: 'pointerup', pointerId: 7, drop: 0 })
+    expect(m.seated).toEqual([0, 2])
+    /* The synthesized click lifts over a seated chip; it must not unseat it. */
+    const afterClick = reduceBench(m, { type: 'tapSeated', position: 0 })
+    expect(afterClick.seated).toEqual([0, 2])
+  })
+
+  it('cancels cleanly when a drag drops off-target, and seating is idempotent', () => {
+    let m = benchModel(['ক', 'ন'])
+    m = reduceBench(m, { type: 'pointerdown', pointerId: 3, sortIdx: 1, x: 0, y: 0 })
+    m = reduceBench(m, { type: 'pointermove', pointerId: 3, x: 50, y: 50 })
+    m = reduceBench(m, { type: 'pointerup', pointerId: 3, drop: 'off' })
+    expect(m.seated).toEqual([])
+    expect(m.tray).toEqual([0, 1])
+    /* Seating an already-seated sort is a no-op, never a duplicate. */
+    let n = reduceBench(m, { type: 'clickSort', sortIdx: 0 })
+    n = reduceBench(n, { type: 'clickSort', sortIdx: 0 })
+    n = reduceBench(n, { type: 'clickSort', sortIdx: 0 })
+    expect(n.seated).toEqual([0])
+    expect(n.tray).toEqual([1])
+  })
+
+  it('lifts a seated sort back to the drawer on a seated tap', () => {
+    let m = benchModel(['ক', 'ন'])
+    m = reduceBench(m, { type: 'clickSort', sortIdx: 1 })
+    m = reduceBench(m, { type: 'clickSort', sortIdx: 0 })
+    expect(m.seated).toEqual([1, 0])
+    m = reduceBench(m, { type: 'tapSeated', position: 0 })
+    expect(m.seated).toEqual([0])
+    expect(m.tray).toEqual([1])
+  })
+})
+
+/* ── The Gauntlet ────────────────────────────────────────────────────── */
+
+describe('the Gauntlet clock and tally', () => {
+  const t0 = 100_000
+
+  it('counts the window down while the round is live', () => {
+    expect(readGauntletClock(5, t0, 0, null, t0 + 2000)).toEqual({
+      secondsLeft: 3,
+      overtime: false,
+      elapsedMs: 2000,
+    })
+  })
+
+  it('freezes while feedback is open: teaching never burns the window', () => {
+    const atFreeze = readGauntletClock(5, t0, 0, t0 + 2000, t0 + 2000)
+    /* Thirty seconds of reading later, the clock has not moved. */
+    const muchLater = readGauntletClock(5, t0, 0, t0 + 2000, t0 + 32_000)
+    expect(muchLater).toEqual(atFreeze)
+    expect(muchLater.overtime).toBe(false)
+  })
+
+  it('credits frozen time back on resume', () => {
+    expect(readGauntletClock(5, t0, 30_000, null, t0 + 32_500)).toEqual({
+      secondsLeft: 3,
+      overtime: false,
+      elapsedMs: 2500,
+    })
+  })
+
+  it('tallies rounds correct over total with the per-miss misconception ids', () => {
+    expect(tallyGauntlet([])).toEqual({ correct: 0, total: 0, missIds: [] })
+    expect(
+      tallyGauntlet([
+        { correct: true },
+        { correct: false, misconceptionId: 'bn.jo-by-ear' },
+        { correct: false } /* a timeout miss carries no id */,
+        { correct: true, misconceptionId: 'bn.never-counted' },
+      ])
+    ).toEqual({ correct: 2, total: 4, missIds: ['bn.jo-by-ear'] })
+  })
+
+  it('shows the streak honestly: consecutive correct at the tail only', () => {
+    expect(streakOf([])).toBe(0)
+    expect(streakOf([{ correct: false }, { correct: true }, { correct: true }])).toBe(2)
+    expect(streakOf([{ correct: true }, { correct: false }])).toBe(0)
+  })
+})
+
+/* ── The Ladder ──────────────────────────────────────────────────────── */
+
+describe('the Ladder baseline and rung comparison', () => {
+  it('persists a baseline under trackId:blockId in the progress store', () => {
+    /* zustand v5 persist reads window.localStorage, which this Node test
+       environment does not have, so the middleware no-ops here (api.persist
+       is absent) and the serialization leg runs only in the browser. What
+       IS provable here: the baseline lands in the persisted store's state,
+       the exact object the middleware snapshots, under the pinned key. */
+    writeLadderBaseline('bn', 'bn-n09-b4', 41.2)
+    expect(readLadderBaseline('bn', 'bn-n09-b4')).toBe(41.2)
+    expect(useLangProgress.getState().ladderBaselines['bn:bn-n09-b4']).toBe(41.2)
+  })
+
+  it('keeps the FIRST timing as the baseline: later writes never replace it', () => {
+    /* Racing yesterday's you only means something if yesterday's you stays
+       on record; the store enforces it and the Ladder leans on it. */
+    writeLadderBaseline('bn', 'bn-n09-b4', 12.0)
+    expect(readLadderBaseline('bn', 'bn-n09-b4')).toBe(41.2)
+  })
+
+  it('keeps baselines apart by block id and never touches the rest of the store', () => {
+    writeLadderBaseline('bn', 'bn-n10-b2', 39.0)
+    expect(readLadderBaseline('bn', 'bn-n09-b4')).toBe(41.2)
+    expect(readLadderBaseline('bn', 'bn-n10-b2')).toBe(39.0)
+    expect(readLadderBaseline('bn', 'bn-never-run')).toBeUndefined()
+    const s = useLangProgress.getState()
+    expect(typeof s.stars).toBe('object')
+    expect(typeof s.nights).toBe('object')
+  })
+
+  it('compares a rung to the baseline as plain arithmetic, in seconds', () => {
+    expect(compareRung(41.2, 36.0)).toEqual({ delta: 41.2 - 36.0, faster: true })
+    expect(compareRung(41.2, 44.1)).toEqual({ delta: 41.2 - 44.1, faster: false })
+    expect(compareRung(41.2, 41.2)).toEqual({ delta: 0, faster: false })
+  })
+})
+
+/* ── The Error Hunt ──────────────────────────────────────────────────── */
+
+describe('the Error Hunt verdicts', () => {
+  const payload = {
+    kind: 'errorhunt',
+    words: ['দিন', 'রাত', 'মাচ'],
+    wrongIndex: 2,
+    correctForm: 'মাছ',
+    misconceptionId: 'bn.sho-by-ear',
+    feedback: 'চ is cho and ছ is chho; the fish word breathes, so it takes ছ.',
+  } as ErrorHuntPayload
+
+  it('hands the authored misconception teaching to the correct find', () => {
+    const v = huntVerdict(payload, 2)
+    expect(v.found).toBe(true)
+    expect(v.message).toBe(payload.feedback)
+  })
+
+  it('teaches why a rightly spelled word is right on a wrong tap, without spoiling the hunt', () => {
+    const v = huntVerdict(payload, 0)
+    expect(v.found).toBe(false)
+    expect(v.message).toContain('দিন')
+    expect(v.message).not.toContain('মাছ')
+  })
+})
+
+/* ── Recall (Yesterday's Ink) ────────────────────────────────────────── */
+
+describe('the Recall reveal gate and grading', () => {
+  it('never reveals before a real attempt, and only reveals once', () => {
+    expect(canReveal(freshTarget())).toBe(false)
+    expect(canReveal({ attempts: 1, revealed: false, passed: false })).toBe(true)
+    expect(canReveal({ attempts: 1, revealed: true, passed: false })).toBe(false)
+    expect(canReveal({ attempts: 2, revealed: false, passed: true })).toBe(false)
+  })
+
+  it('grades through gradeScribe, cluster-honest', () => {
+    expect(gradeRecall('দিন', 'দিন').pass).toBe(true)
+    const v = gradeRecall('দিন', 'দীন')
+    expect(v.pass).toBe(false)
+    expect(v.firstDiff).toBe(0)
+    expect(v.expectedAt).toBe('দি')
+    expect(v.receivedAt).toBe('দী')
+  })
+})
+
+/* ── The Reply ───────────────────────────────────────────────────────── */
+
+describe('the Reply settlement and its honest classes', () => {
+  it('grades a framed reply by machine, cluster by cluster', () => {
+    expect(settleReply('মা', 'মা')).toMatchObject({ pass: true, cls: 'machine' })
+    expect(settleReply('মা', '  মা ')).toMatchObject({ pass: true, cls: 'machine' })
+    const failed = settleReply('মা', 'মি')
+    expect(failed.pass).toBe(false)
+    expect(failed.cls).toBe('machine')
+    expect(failed.verdict?.firstDiff).toBe(0)
+  })
+
+  it('classes a freeform reply as self-attested, and asks for ink before passing', () => {
+    expect(settleReply(null, 'আমি ভালো আছি')).toEqual({ pass: true, cls: 'self' })
+    expect(settleReply(null, '   ')).toEqual({ pass: false, cls: 'self' })
+  })
+
+  it('reads the night id out of the hash route, or says unknown honestly', () => {
+    expect(nightIdFromHash('#/night/bn-n07')).toBe('bn-n07')
+    expect(nightIdFromHash('#/night/bn-n07/step-2')).toBe('bn-n07')
+    expect(nightIdFromHash('#/')).toBe('unknown-night')
+  })
+
+  it('appends passed lines to the replyLines slot, per track, in order', () => {
+    appendReplyLine('bn', 'bn-n07', 'প্রথম লাইন')
+    appendReplyLine('bn', 'bn-n08', 'দ্বিতীয় লাইন')
+    appendReplyLine('ar', 'ar-n01', 'سطر')
+    const lines = useLangProgress.getState().replyLines
+    expect(lines.bn).toEqual([
+      { nightId: 'bn-n07', text: 'প্রথম লাইন' },
+      { nightId: 'bn-n08', text: 'দ্বিতীয় লাইন' },
+    ])
+    expect(lines.ar).toEqual([{ nightId: 'ar-n01', text: 'سطر' }])
   })
 })

@@ -29,9 +29,11 @@ export interface KeyDef {
 }
 
 export interface KeyRow {
-  /** Which night taught this row, or null for the joiner row. */
+  /** Which night taught this row, or null for a row not tied to one night. */
   night: number | null
   label: string
+  /** The engraved margin marker; defaults to the night number. */
+  marker?: string
   keys: KeyDef[]
 }
 
@@ -68,6 +70,7 @@ export const KEY_ROWS: KeyRow[] = [
       { value: 'স', roman: 'so' },
       { value: 'দ', roman: 'do' },
       { value: 'গ', roman: 'go' },
+      { value: '।', roman: 'dari, the full stop' },
     ],
   },
   {
@@ -117,8 +120,17 @@ export const KEY_ROWS: KeyRow[] = [
     ],
   },
   {
+    /* Borrowed strokes: shapes the letter-home sentences use before their
+       teaching night. Marked as ahead, never claimed as taught. */
+    night: null,
+    label: 'Ahead',
+    marker: '…',
+    keys: [{ value: 'ো', roman: 'o kar, borrowed until its night', sign: true }],
+  },
+  {
     night: null,
     label: 'Joiner',
+    marker: '্',
     keys: [{ value: '্', roman: 'hasanta, the vowel killer', sign: true }],
   },
 ]
@@ -140,7 +152,7 @@ export function Keyboard({ onKey }: { onKey: (action: KeyAction) => void }) {
       {KEY_ROWS.map((row) => (
         <div className="kbd-row" key={row.label}>
           <span className="kbd-night" aria-hidden="true">
-            {row.night ?? '্'}
+            {row.marker ?? row.night}
           </span>
           {row.keys.map((k) => (
             <button

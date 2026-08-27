@@ -7,6 +7,7 @@ import {
   emptyData,
   starStatus,
   strongerVerification,
+  bridgesVisible,
 } from './progress'
 
 const claimedCompass: Compass = { listen: 3, speak: 3, read: 0, write: 0, understand: 2 }
@@ -24,6 +25,9 @@ describe('migrateLangProgress', () => {
       stars: {},
       nights: {},
       sheets: {},
+      carries: { arabicScript: false, latinCursive: false },
+      replyLines: {},
+      ladderBaselines: {},
     })
   })
 
@@ -55,7 +59,64 @@ describe('migrateLangProgress', () => {
     expect(s.stars.bn['bn-ka'].verification).toBe('machine')
     expect(s.nights.bn['bn-n01'].minutes).toBe(27)
     expect('settings' in s).toBe(false)
-    expect(Object.keys(s).sort()).toEqual(['compass', 'contracts', 'nights', 'sheets', 'stars'])
+    expect(Object.keys(s).sort()).toEqual([
+      'carries',
+      'compass',
+      'contracts',
+      'ladderBaselines',
+      'nights',
+      'replyLines',
+      'sheets',
+      'stars',
+    ])
+  })
+
+  it('v2 to v3 preserves every earned v2 key byte for byte and adds the three new ones', () => {
+    /* A real v2 record: all five earned maps populated, no v3 keys. */
+    const v2 = {
+      compass: {
+        bn: { selfReport: claimedCompass, confirmed: { listen: 3 }, verified: ['listen'] },
+      },
+      contracts: {
+        bn: { templateId: 'bn-heritage-speaker', signedOn: '2026-08-01', promises: ['p1'] },
+      },
+      stars: { bn: { 'bn-ka': { litAt: 'x', verification: 'machine', lastReview: 'x', intervalDays: 7 } } },
+      nights: { bn: { 'bn-n01': { completedAt: 'x', minutes: 58 } } },
+      sheets: {
+        bn: { 'bn-gate-7': { kind: 'gate', recordedAt: 'x', items: { i1: { pass: true, verification: 'self' } } } },
+      },
+    }
+    const before = JSON.stringify(v2)
+    const s = migrateLangProgress(v2, 2)
+    expect(s.compass).toEqual(v2.compass)
+    expect(s.contracts).toEqual(v2.contracts)
+    expect(s.stars).toEqual(v2.stars)
+    expect(s.nights).toEqual(v2.nights)
+    expect(s.sheets).toEqual(v2.sheets)
+    /* The three v3 keys arrive with honest defaults: nothing assumed. */
+    expect(s.carries).toEqual({ arabicScript: false, latinCursive: false })
+    expect(s.replyLines).toEqual({})
+    expect(s.ladderBaselines).toEqual({})
+    /* Migration never mutated the v2 input. */
+    expect(JSON.stringify(v2)).toBe(before)
+  })
+
+  it('a v3 record keeps its carries, reply lines and ladder baselines through migrate', () => {
+    const v3 = {
+      ...emptyData(),
+      carries: { arabicScript: true, latinCursive: false },
+      replyLines: { bn: [{ nightId: 'bn-n02', text: 'আমি রুমি।' }] },
+      ladderBaselines: { 'bn:bn-n05-ladder': 41 },
+    }
+    const s = migrateLangProgress(v3, 3)
+    expect(s.carries).toEqual({ arabicScript: true, latinCursive: false })
+    expect(s.replyLines.bn).toEqual([{ nightId: 'bn-n02', text: 'আমি রুমি।' }])
+    expect(s.ladderBaselines['bn:bn-n05-ladder']).toBe(41)
+  })
+
+  it('malformed carries comes back as the default, never a guessed true', () => {
+    const s = migrateLangProgress({ carries: { arabicScript: 'yes', latinCursive: 1 } }, 3)
+    expect(s.carries).toEqual({ arabicScript: false, latinCursive: false })
   })
 })
 
@@ -233,5 +294,62 @@ describe('scoresheets', () => {
         .getState()
         .recordScore('bn', 'bn-proof', 'proof', 'p-1', true, undefined as unknown as Verification)
     ).toThrow(/verification class/)
+  })
+})
+
+describe('bridges gate', () => {
+  const none = { requires: 'none' } as const
+  const arabic = { requires: 'arabic-script' } as const
+  const cursive = { requires: 'latin-cursive' } as const
+
+  it("a 'none' bridge renders for everyone, flags or no flags", () => {
+    expect(bridgesVisible(none, { arabicScript: false, latinCursive: false })).toBe(true)
+    expect(bridgesVisible(none, { arabicScript: true, latinCursive: true })).toBe(true)
+  })
+
+  it('an arabic-script bridge renders only for a declared Arabic reader', () => {
+    expect(bridgesVisible(arabic, { arabicScript: false, latinCursive: true })).toBe(false)
+    expect(bridgesVisible(arabic, { arabicScript: true, latinCursive: false })).toBe(true)
+  })
+
+  it('a latin-cursive bridge renders only for a declared cursive hand', () => {
+    expect(bridgesVisible(cursive, { arabicScript: true, latinCursive: false })).toBe(false)
+    expect(bridgesVisible(cursive, { arabicScript: false, latinCursive: true })).toBe(true)
+  })
+
+  it('the flags cross no wires: each requirement reads only its own flag', () => {
+    expect(bridgesVisible(arabic, { arabicScript: false, latinCursive: true })).toBe(false)
+    expect(bridgesVisible(cursive, { arabicScript: true, latinCursive: false })).toBe(false)
+  })
+})
+
+describe('carries, reply lines, ladder baselines', () => {
+  it('carries default to false and setCarries merges without touching the other flag', () => {
+    expect(useLangProgress.getState().carries).toEqual({ arabicScript: false, latinCursive: false })
+    useLangProgress.getState().setCarries({ arabicScript: true })
+    expect(useLangProgress.getState().carries).toEqual({ arabicScript: true, latinCursive: false })
+    useLangProgress.getState().setCarries({ latinCursive: true })
+    expect(useLangProgress.getState().carries).toEqual({ arabicScript: true, latinCursive: true })
+  })
+
+  it('reply lines append in order, keyed by track, carrying their night', () => {
+    useLangProgress.getState().addReplyLine('bn', 'bn-n02', 'আমি রুমি।')
+    useLangProgress.getState().addReplyLine('bn', 'bn-n03', 'আমার মা।')
+    useLangProgress.getState().addReplyLine('ar', 'ar-n02', 'other road')
+    const bn = useLangProgress.getState().replyLines.bn
+    expect(bn).toEqual([
+      { nightId: 'bn-n02', text: 'আমি রুমি।' },
+      { nightId: 'bn-n03', text: 'আমার মা।' },
+    ])
+    expect(useLangProgress.getState().replyLines.ar).toHaveLength(1)
+  })
+
+  it('the first ladder timing is the baseline and keeps; later timings never replace it', () => {
+    useLangProgress.getState().setLadderBaseline('bn', 'bn-n05-ladder', 44)
+    useLangProgress.getState().setLadderBaseline('bn', 'bn-n05-ladder', 31)
+    expect(useLangProgress.getState().ladderBaselines['bn:bn-n05-ladder']).toBe(44)
+    /* A different ladder gets its own baseline. */
+    useLangProgress.getState().setLadderBaseline('bn', 'bn-n06-ladder', 52)
+    expect(useLangProgress.getState().ladderBaselines['bn:bn-n06-ladder']).toBe(52)
   })
 })

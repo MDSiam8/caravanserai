@@ -1,16 +1,20 @@
 /**
- * A night, played through the seven beats.
+ * A night, played through the seven beats — inside the Lamplit Observatory.
  *
- * The beat rail is the night thread: one knot per block strung under the
- * seven beat names, earned marks lighting amber as each block is finished,
- * the current knot ringed cyan (in-progress, per the color contract). The
- * header shows the night's honest minutes, summed from its blocks, and the
- * completion screen shows the minutes actually spent, because the two are
- * different numbers and both deserve to be true.
+ * The room (per the r2-fusion design source): the astronomer's lamp rides
+ * its graduated rail down the left edge and walks with the learner; the
+ * station being worked sits in its pool, everything finished rests in
+ * readable half-shadow. Finished blocks stay on the page as engraved
+ * plaques, so the night is a table you walk down, not a card that swaps.
+ * The seven beats are degrees on a graduated arc; earned degrees gild.
+ * Every claimed number sits on an engraved scale: the promised minutes in
+ * the header, the measured minutes at close.
  *
  * Verdicts breathe here. A graded answer renders its teaching verdict and
  * the night waits, exactly as the Compass assay does; the next block comes
  * only on the learner's own Walk on. Advancing is never the platform's act.
+ * The last Walk on is the closing lever: pulling it opens the roof, and
+ * tonight's earned letters hang as a constellation while the lamp bows.
  *
  * A sitting survives a reload: the current block index and the honest start
  * clock persist in sessionStorage on every advance, and a returning learner
@@ -18,19 +22,15 @@
  * the marker.
  *
  * Light is earned here and only here: stars go to the store only on graded
- * production. Dictation graded by the engine lights with 'machine'; a read
- * confirmed by the learner or a listener lights with that class. Traces and
- * copies are scaffold, and recognition is recognition; neither lights a
- * star. Gate nights additionally write every graded item to a scoresheet
- * under its honest verification class. A Decoder read set aside for the
- * night advances, is collected by block id, and is named plainly at
- * close-out; a debt named is not a debt hidden.
+ * production, each with its honest verification class. Bridges on specimens
+ * are compass-aware: a cross-script hook renders only for a learner whose
+ * declared carries allow it.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { trackById } from '@content/index'
 import type { Night, NightBlock, Track, Verification } from '@content/types'
-import { useLangProgress } from '@/state/progress'
+import { bridgesVisible, useLangProgress, type Carries, type Scoresheet } from '@/state/progress'
 import { useTitle } from '@/lib/title'
 import { Ear } from '@/components/Ear'
 import { Meaning } from '@/components/Meaning'
@@ -38,9 +38,15 @@ import { Scribe } from '@/components/Scribe'
 import { Decoder } from '@/components/Decoder'
 import Recorder from '@/components/Recorder'
 import ReviewBlock from '@/components/ReviewBlock'
-import { RoadLine } from '@/components/chrome/RoadLine'
+import Bench from '@/components/Bench'
+import Gauntlet from '@/components/Gauntlet'
+import Ladder from '@/components/Ladder'
+import ErrorHunt from '@/components/ErrorHunt'
+import Recall from '@/components/Recall'
+import Reply from '@/components/Reply'
+import { RoadLine, EngravedScale } from '@/components/chrome/RoadLine'
 import { NightGround } from '@/components/chrome/ground'
-import { MsFrame } from '@/scene/frame'
+import { LampRail } from '@/components/chrome/lamp'
 import './night.css'
 
 /* ── Ledger lookups: script text to roman and to ledger ids ──────────── */
@@ -116,96 +122,186 @@ function clearResume(nightId: string): void {
   }
 }
 
-/* ── The beat rail ───────────────────────────────────────────────────── */
+/* ── The graduated beat arc ──────────────────────────────────────────────
+   The seven beats engraved as degrees on a quadrant arc, ported from the
+   fusion design source. Finished beats fill with gold (earned), and the
+   index rides to whichever degree the learner is working. */
 
-function BeatRail({ blocks, current }: { blocks: NightBlock[]; current: number }) {
+const BEATS = ['spark', 'learn', 'checkpoint', 'practice', 'challenge', 'apply', 'echo'] as const
+
+const RAD = Math.PI / 180
+const ARC = { CX: 360, CY: 742, R: 606, A0: -25, A1: 25 }
+
+function arcPt(aDeg: number, r: number): [number, number] {
+  return [ARC.CX + r * Math.sin(aDeg * RAD), ARC.CY - r * Math.cos(aDeg * RAD)]
+}
+
+function beatAngle(i: number): number {
+  return ARC.A0 + (i * (ARC.A1 - ARC.A0)) / 6
+}
+
+function BeatArc({ blocks, current }: { blocks: NightBlock[]; current: number }) {
+  const liveBlock = blocks[Math.min(current, blocks.length - 1)]
+  const liveBeat = Math.max(0, BEATS.indexOf(liveBlock.beat))
+  const beatDone = (b: string) => {
+    const idxs = blocks.map((bl, i) => (bl.beat === b ? i : -1)).filter((i) => i >= 0)
+    return idxs.length > 0 && idxs.every((i) => i < current)
+  }
+  const minors = useMemo(() => {
+    const out: [number, number, number, number][] = []
+    for (let a = ARC.A0; a <= ARC.A1 + 0.01; a += 1.25) {
+      let isBeat = false
+      for (let b = 0; b < 7; b++) if (Math.abs(a - beatAngle(b)) < 0.4) isBeat = true
+      if (isBeat) continue
+      const q0 = arcPt(a, ARC.R)
+      const q1 = arcPt(a, ARC.R - 9)
+      out.push([q0[0], q0[1], q1[0], q1[1]])
+    }
+    return out
+  }, [])
+  const p0 = arcPt(ARC.A0, ARC.R)
+  const p1 = arcPt(ARC.A1, ARC.R)
+  const p0b = arcPt(ARC.A0, ARC.R + 1.6)
+  const p1b = arcPt(ARC.A1, ARC.R + 1.6)
+  const tipTop = arcPt(0, ARC.R - 7)
+  const tipBot = arcPt(0, ARC.R - 30)
+  const doneCount = BEATS.filter(beatDone).length
   return (
-    <ol className="thread" aria-label="The beats of this night">
-      {blocks.map((b, i) => {
-        const state = i < current ? 'done' : i === current ? 'now' : 'ahead'
-        const newBeat = i === 0 || blocks[i - 1].beat !== b.beat
-        return (
-          <li key={b.id} className={`knot knot-${state}`} aria-current={i === current ? 'step' : undefined}>
-            <span className="knot-mark" aria-hidden="true" />
-            <span className={newBeat ? 'knot-beat' : 'knot-beat knot-beat-again'}>{b.beat}</span>
-            <span className="sr-only">
-              {b.title}, {state === 'done' ? 'complete' : state === 'now' ? 'in progress' : 'ahead'}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <div className="beatarc">
+      <svg
+        viewBox="0 0 720 196"
+        role="img"
+        aria-label={`The graduated arc of the night. Seven beats engraved as degrees; ${doneCount} filled with gold. The index stands on ${liveBlock.beat}.`}
+      >
+        <path
+          d={`M ${p0[0]} ${p0[1]} A ${ARC.R} ${ARC.R} 0 0 1 ${p1[0]} ${p1[1]}`}
+          fill="none"
+          stroke="var(--sr-brass-dark)"
+          strokeWidth="3.4"
+        />
+        <path
+          d={`M ${p0b[0]} ${p0b[1]} A ${ARC.R + 1.6} ${ARC.R + 1.6} 0 0 1 ${p1b[0]} ${p1b[1]}`}
+          fill="none"
+          stroke="var(--sr-brass)"
+          strokeWidth="1.1"
+          opacity="0.85"
+        />
+        {minors.map((m, i) => (
+          <line key={i} x1={m[0]} y1={m[1]} x2={m[2]} y2={m[3]} stroke="var(--sr-grad-dim)" strokeWidth="1" />
+        ))}
+        {BEATS.map((b, i) => {
+          const a = beatAngle(i)
+          const q2 = arcPt(a, ARC.R)
+          const q3 = arcPt(a, ARC.R - 16)
+          const qd = arcPt(a, ARC.R + 12)
+          const ql = arcPt(a, ARC.R + 30)
+          const done = beatDone(b)
+          return (
+            <g key={b} className={done ? 'bt bt-done' : 'bt'}>
+              <line x1={q2[0]} y1={q2[1]} x2={q3[0]} y2={q3[1]} strokeWidth="2.6" strokeLinecap="round" />
+              <circle className="bdot" cx={qd[0]} cy={qd[1]} r="3.4" />
+              <text className="blabel" x={ql[0]} y={ql[1]} textAnchor="middle">
+                {b}
+              </text>
+            </g>
+          )
+        })}
+        <g
+          className="arc-index"
+          style={{ transform: `rotate(${beatAngle(liveBeat)}deg)`, transformOrigin: `${ARC.CX}px ${ARC.CY}px` }}
+        >
+          <path
+            d={`M ${tipTop[0]} ${tipTop[1]} L ${tipBot[0] - 7} ${tipBot[1]} L ${tipBot[0] + 7} ${tipBot[1]} Z`}
+            fill="var(--sr-gold-hi)"
+            stroke="var(--sr-brass-mid)"
+            strokeWidth="1"
+          />
+        </g>
+      </svg>
+      <p className="arcline" aria-live="polite">
+        Beat <b>{liveBeat + 1}</b> of 7 · <i>{liveBlock.beat}</i> · station <b>{Math.min(current + 1, blocks.length)}</b>{' '}
+        of {blocks.length}
+      </p>
+    </div>
   )
 }
 
-/* ── The letter specimen: one glyph, shown large and named ───────────── */
+/* ── The letter specimen: the vellum plate under the lamp ────────────── */
 
-function Specimen({ specimen, lang }: { specimen: NonNullable<NightBlock['specimen']>; lang: string }) {
+function Specimen({
+  specimen,
+  lang,
+  carries,
+}: {
+  specimen: NonNullable<NightBlock['specimen']>
+  lang: string
+  carries: Carries
+}) {
+  const bridges = (specimen.bridges ?? []).filter((b) => bridgesVisible(b, carries))
   return (
     <figure className="nb-specimen" translate="no">
-      <p className="nb-specimen-glyph" lang={lang} translate="no">
-        {specimen.glyph}
-      </p>
-      <figcaption className="nb-specimen-caption">
-        <p className="nb-specimen-name">
-          <span className="nb-specimen-roman">{specimen.roman}</span> · {specimen.name}
+      <div className="vellum spec-plate">
+        <span className="clamp c-tl" aria-hidden="true" />
+        <span className="clamp c-br" aria-hidden="true" />
+        <p className="spec-glyph" lang={lang} translate="no">
+          {specimen.glyph}
         </p>
-        <p className="nb-specimen-anatomy">{specimen.anatomy}</p>
-        <ol className="nb-specimen-strokes">
+        <p className="spec-name">
+          <b>{specimen.roman}</b> · {specimen.name}
+        </p>
+      </div>
+      <figcaption className="spec-side">
+        <p className="spec-anatomy">{specimen.anatomy}</p>
+        <ol className="spec-strokes">
           {specimen.strokes.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
         </ol>
+        {bridges.length > 0 && (
+          <div className="bridges">
+            {bridges.map((b, i) => (
+              <p key={i} className="bridge">
+                <span className="bridge-tag">{b.kind === 'contrast' ? 'keep apart' : 'bridge'}</span> {b.note}
+              </p>
+            ))}
+          </div>
+        )}
       </figcaption>
     </figure>
   )
 }
 
-/* ── The earned constellation: tonight's glyphs, risen as stars ──────────
-   The completion screen's reward, drawn in the Sky's star language: one
-   star per glyph earned this sitting, strung on a faint line, the glyph
-   beneath each. Positions are deterministic from the ledger id, so the
-   same night always rises the same fragment. This is the route's one
-   sanctioned glow moment. */
+/* ── The earned constellation, hung in the opened roof ───────────────── */
 
-function ConstellationFragment({ glyphs, lang }: { glyphs: { id: string; text: string; roman: string }[]; lang: string }) {
-  const W = 640
-  const H = 156
-  const pts = glyphs.map((g, i) => {
+function conPoints(glyphs: { id: string }[]): { x: number; y: number }[] {
+  return glyphs.map((g, i) => {
     const n = glyphs.length
-    const x = n === 1 ? W / 2 : 56 + (i * (W - 112)) / (n - 1)
+    const x = n === 1 ? 50 : 10 + (i * 80) / (n - 1)
     let h = 0
     for (const c of g.id) h = (h * 31 + c.charCodeAt(0)) >>> 0
-    const y = 30 + (h % 52)
-    return { x, y, g }
+    return { x, y: 18 + (h % 34) }
   })
-  return (
-    <svg
-      className="night-constellation"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={`Tonight's constellation fragment: ${glyphs.map((g) => g.roman).join(', ')}.`}
-    >
-      {pts.length > 1 && (
-        <polyline
-          points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
-          fill="none"
-          stroke="rgba(244, 227, 174, 0.28)"
-          strokeWidth="1"
-        />
-      )}
-      {pts.map((p) => (
-        <g key={p.g.id}>
-          <circle cx={p.x} cy={p.y} r="11" fill="rgba(244, 227, 174, 0.1)" />
-          <circle cx={p.x} cy={p.y} r="6" fill="rgba(244, 227, 174, 0.22)" />
-          <circle cx={p.x} cy={p.y} r="2.6" fill="#f4e3ae" />
-          <text x={p.x} y={p.y + 42} textAnchor="middle" className="night-constellation-glyph" lang={lang}>
-            {p.g.text}
-          </text>
-        </g>
-      ))}
-    </svg>
-  )
+}
+
+function roofStarShadows(): string {
+  let a = 919
+  const rnd = () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  /* vw across, px down: the frame is full-column wide and at most 520px
+     tall, and overflow crops the rest. */
+  const out: string[] = []
+  for (let i = 0; i < 170; i++) {
+    const x = (rnd() * 100).toFixed(2)
+    const y = Math.round(rnd() * 520)
+    const alpha = (0.2 + rnd() * 0.55).toFixed(3)
+    out.push(`${x}vw ${y}px 0 ${rnd() < 0.2 ? 1 : 0}px rgba(223, 232, 255, ${alpha})`)
+  }
+  return out.join(',')
 }
 
 /* ── The night ───────────────────────────────────────────────────────── */
@@ -216,16 +312,19 @@ export function NightPage() {
   const night: Night | undefined = track?.nights.find((n) => n.id === nightId)
 
   if (!track || !night) return <NightMissing />
-  return <NightRunner track={track} night={night} />
+  /* Keyed by night: a hash navigation straight from one night to another must
+     mount a FRESH sitting. Without the key React reuses the runner and the
+     old night's block index, clock and lit ids leak into the new night. */
+  return <NightRunner key={`${track.id}:${night.id}`} track={track} night={night} />
 }
 
 function NightMissing() {
   useTitle('A night not drawn yet')
   return (
-    <div className="sroad">
+    <div className="sroad night-room">
       <NightGround />
       <RoadLine here="night" />
-      <main className="night night-missing">
+      <main className="pagecol night night-missing">
         <h1>This night is not drawn yet.</h1>
         <p>
           The road has only as many nights as have been built and checked. <Link to="/">Back to the inn.</Link>
@@ -247,6 +346,8 @@ function NightRunner({ track, night }: { track: Track; night: Night }) {
   const closedOut = useRef(false)
   const scored = useRef(new Set<string>())
   const deferredIds = useRef<string[]>([])
+  const liveRef = useRef<HTMLElement>(null)
+  const walked = useRef(false)
 
   useTitle(`Night ${night.index} - ${track.road}`)
 
@@ -254,10 +355,21 @@ function NightRunner({ track, night }: { track: Track; night: Night }) {
   const completeNight = useLangProgress((s) => s.completeNight)
   const recordScore = useLangProgress((s) => s.recordScore)
   const sheet = useLangProgress((s) => s.sheets[track.id]?.[night.id])
+  const carries = useLangProgress((s) => s.carries)
 
   const textMap = useMemo(() => ledgerTextMap(track), [track])
   const plannedMinutes = night.blocks.reduce((sum, b) => sum + b.minutes, 0)
   const blocks = night.blocks
+
+  /* The lamp glides; the page walks the learner down to the live station. */
+  useEffect(() => {
+    if (!walked.current) {
+      walked.current = true
+      if (current === 0) return
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    liveRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [current])
 
   const light = (ids: string[], verification: Verification) => {
     for (const id of ids) lightStar(track.id, id, verification)
@@ -367,112 +479,130 @@ function NightRunner({ track, night }: { track: Track; night: Night }) {
         return <Recorder key={block.id} payload={m} onDone={() => finishBlock()} />
       case 'review':
         return <ReviewBlock key={block.id} payload={m} trackId={track.id} onDone={finishBlock} />
+      case 'bench':
+        return (
+          <Bench
+            key={block.id}
+            payload={m}
+            onDone={(r) => {
+              score(block.id, (r.detail as { attempts?: number } | undefined)?.attempts === 1, 'machine')
+              light(ledgerIdsFor(textMap, m.target), 'machine')
+              finishBlock()
+            }}
+          />
+        )
+      case 'gauntlet':
+        return (
+          <Gauntlet
+            key={block.id}
+            payload={m}
+            onDone={(r) => {
+              score(block.id, r.pass, 'machine')
+              finishBlock()
+            }}
+          />
+        )
+      case 'ladder':
+        return (
+          <Ladder
+            key={block.id}
+            payload={m}
+            trackId={track.id}
+            blockId={block.id}
+            onDone={() => {
+              score(block.id, true, 'self')
+              light(m.ledgerIds, 'self')
+              finishBlock()
+            }}
+          />
+        )
+      case 'errorhunt':
+        return (
+          <ErrorHunt
+            key={block.id}
+            payload={m}
+            onDone={(r) => {
+              score(block.id, (r.detail as { wrongTaps?: number } | undefined)?.wrongTaps === 0, 'machine')
+              finishBlock()
+            }}
+          />
+        )
+      case 'recall':
+        return (
+          <Recall
+            key={block.id}
+            payload={m}
+            onDone={(r) => {
+              const det = r.detail as { targets?: { attempts: number; revealed: boolean }[] } | undefined
+              score(block.id, det?.targets?.every((t) => t.attempts === 1 && !t.revealed) === true, 'machine')
+              light(ledgerIdsFor(textMap, m.targets.join(' ')), 'machine')
+              finishBlock()
+            }}
+          />
+        )
+      case 'reply':
+        return (
+          <Reply
+            key={block.id}
+            payload={m}
+            trackId={track.id}
+            nightId={night.id}
+            onDone={(r) => {
+              const cls = (r.detail as { cls?: 'machine' | 'self' } | undefined)?.cls ?? 'self'
+              score(block.id, r.pass, cls)
+              finishBlock()
+            }}
+          />
+        )
     }
   }
 
-  /* ── The completion screen ─────────────────────────────────────────── */
+  /* ── The roof: completion theatre ──────────────────────────────────── */
   if (finished) {
-    const litGlyphs = litIds
-      .map((id) => track.ledger.find((e) => e.id === id))
-      .filter((e) => e !== undefined)
-    const items = sheet ? Object.values(sheet.items) : []
-    const byClass = (v: Verification) => items.filter((i) => i.verification === v)
-    const deferredCount = deferredIds.current.length
     return (
-      <div className="sroad">
-        <NightGround />
-        <RoadLine here="night" />
-        <main className="night">
-          <header className="night-head">
-            <p className="night-eyebrow">
-              {track.road} · Night {night.index}
-            </p>
-            <h1 className="gild night-title-gild">Night {night.index} is yours.</h1>
-          </header>
-          <BeatRail blocks={blocks} current={blocks.length} />
-          <section className="night-close">
-            <p>
-              You spent {spentMinutes} {spentMinutes === 1 ? 'minute' : 'minutes'} on it, honestly
-              counted against the {plannedMinutes} planned.
-            </p>
-            {litGlyphs.length > 0 ? (
-              <div className="lit">
-                <p>Stars lit or steadied this sitting, each by a graded production:</p>
-                <ConstellationFragment
-                  glyphs={litGlyphs.map((e) => ({ id: e.id, text: e.text, roman: e.roman }))}
-                  lang={track.id}
-                />
-              </div>
-            ) : (
-              <p>No stars lit this sitting. Light comes from graded production, and it will come.</p>
-            )}
-            {deferredCount > 0 && (
-              <p className="deferred-note">
-                {deferredCount === 1
-                  ? 'One reading was set aside tonight; the night is yours, with that debt named.'
-                  : `${deferredCount} readings were set aside tonight; the night is yours, with those debts named.`}
-              </p>
-            )}
-            {night.isGate && items.length > 0 && (
-              <div className="sheet">
-                <p className="sheet-title">The gate scoresheet, by verification class, never averaged:</p>
-                <ul>
-                  {(['machine', 'listener', 'self'] as const).map((v) => {
-                    const of = byClass(v)
-                    if (of.length === 0) return null
-                    return (
-                      <li key={v}>
-                        {v === 'machine' ? 'Machine graded' : v === 'listener' ? 'Listener verified' : 'Self attested'}:{' '}
-                        {of.filter((i) => i.pass).length} of {of.length} on the first try.
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p>
-                  Whatever wavered tonight bends the road ahead. Nothing is failed and nothing is
-                  hidden.
-                </p>
-              </div>
-            )}
-            <div className="night-close-actions">
-              <Link className="inkbtn lead" to="/sky">
-                Step under the sky
-              </Link>
-              <Link className="btn btn-quiet" to="/">
-                Back to the inn
-              </Link>
-            </div>
-          </section>
-        </main>
-      </div>
+      <Roof
+        track={track}
+        night={night}
+        spentMinutes={spentMinutes}
+        plannedMinutes={plannedMinutes}
+        litIds={litIds}
+        deferredCount={deferredIds.current.length}
+        sheet={sheet}
+      />
     )
   }
 
   /* ── The resume offer: an unfinished sitting found in this tab ─────── */
   if (resumeOffer && saved) {
     return (
-      <div className="sroad">
+      <div className="sroad night-room">
         <NightGround />
-        <RoadLine here="night" />
-        <main className="night">
-          <header className="night-head">
-            <p className="night-eyebrow">
-              {track.road} · Night {night.index}
-              {night.isGate && <span className="gate-tag"> · GATE</span>}
+        <RoadLine here="night" nightIndex={night.index} />
+        <LampRail />
+        <main className="pagecol night">
+          <header className="nighthead" data-station>
+            <p className="nh-kicker">
+              <b>{track.road}</b> · Night {night.index}
+              {night.isGate && <span className="gate-tag"> · gate</span>}
             </p>
-            <h1>{night.title}</h1>
+            <h1 className="nh-title">{night.title}</h1>
           </header>
-          <section className="block night-resume" aria-label="Pick up this night or start it over">
-            <MsFrame />
-            <h2>You were partway through this night.</h2>
-            <p className="block-prose">
-              This sitting paused at block {saved.blockIndex + 1} of {blocks.length}. Nothing was
-              lost.
+          <section className="station chart night-resume" data-station aria-label="Pick up this night or start it over">
+            <div className="fillet" aria-hidden="true">
+              <i className="tl" />
+              <i className="tr" />
+              <i className="bl" />
+              <i className="br" />
+            </div>
+            <p className="rubric">the lamp kept your place</p>
+            <h2 className="charth">You were partway through this night.</h2>
+            <p className="lede">
+              This sitting paused at station {saved.blockIndex + 1} of {blocks.length}. Nothing was lost.
             </p>
             <div className="mech-actions">
               <button
                 type="button"
-                className="btn"
+                className="bplate"
                 onClick={() => {
                   setCurrent(saved.blockIndex)
                   startedAt.current = saved.startedAt
@@ -500,48 +630,242 @@ function NightRunner({ track, night }: { track: Track; night: Night }) {
   }
 
   const block = blocks[current]
+  const last = current === blocks.length - 1
   return (
-    <div className="sroad">
+    <div className="sroad night-room">
       <NightGround />
-      <RoadLine here="night" />
-      <main className="night">
-        <header className="night-head">
-          <p className="night-eyebrow">
-            {track.road} · Night {night.index}
-            {night.isGate && <span className="gate-tag"> · GATE</span>}
-          </p>
-          <h1>{night.title}</h1>
-          <p className="night-promise">{night.promise}</p>
-          <p className="night-minutes">
-            About {plannedMinutes} minutes of real work.{' '}
-            {night.isGate && 'Nothing new tonight. Everything proven.'}
-          </p>
+      <RoadLine here="night" nightIndex={night.index} />
+      <LampRail />
+      <main className="pagecol night">
+        <header className="nighthead" data-station>
+          <div className="nh-grid">
+            <div>
+              <p className="nh-kicker">
+                <b>{track.road}</b> · Night {night.index}
+                {night.isGate && <span className="gate-tag"> · gate</span>}
+              </p>
+              <h1 className="nh-title">{night.title}</h1>
+              <p className="nh-promise">{night.promise}</p>
+            </div>
+            <div className="minrule">
+              <EngravedScale max={plannedMinutes} unit="minutes promised" />
+              <p className="cap">
+                About <b>{plannedMinutes} minutes</b> of real work. The scale is the promise.
+                {night.isGate && ' Nothing new tonight. Everything proven.'}
+              </p>
+            </div>
+          </div>
         </header>
 
-        <BeatRail blocks={blocks} current={current} />
+        <BeatArc blocks={blocks} current={current} />
 
-        <section className="block" aria-label={`${block.beat}: ${block.title}`} translate="no">
-          <MsFrame />
-          <p className="block-beat">{block.beat}</p>
-          <h2>{block.title}</h2>
-          {block.specimen && <Specimen specimen={block.specimen} lang={track.id} />}
-          {block.prose && <p className="block-prose">{block.prose}</p>}
+        {blocks.slice(0, current).map((b) => (
+          <section key={b.id} className="station station-past" data-station aria-label={`${b.beat}: ${b.title}, complete`}>
+            <p className="rubric">{b.beat}</p>
+            <h2 className="past-title">{b.title}</h2>
+            <p className="past-mark" aria-hidden="true">
+              engraved
+            </p>
+          </section>
+        ))}
+
+        <section
+          ref={liveRef}
+          className="station station-live chart"
+          data-station
+          aria-label={`${block.beat}: ${block.title}`}
+          translate="no"
+        >
+          <div className="fillet" aria-hidden="true">
+            <i className="tl" />
+            <i className="tr" />
+            <i className="bl" />
+            <i className="br" />
+          </div>
+          <p className="rubric">{block.beat}</p>
+          <h2 className="charth">{block.title}</h2>
+          {block.specimen && <Specimen specimen={block.specimen} lang={track.id} carries={carries} />}
+          {block.prose && <p className="lede block-prose">{block.prose}</p>}
           {block.mechanic ? (
             <>
               {renderMechanic(block)}
-              {blockDone && (
-                <div className="mech-actions block-walk">
-                  <button type="button" className="btn" onClick={advance}>
-                    Walk on
-                  </button>
-                </div>
-              )}
+              {blockDone && <WalkOn last={last} onClick={advance} />}
             </>
           ) : (
-            <button type="button" className="btn" onClick={advance}>
-              Walk on
-            </button>
+            <WalkOn last={last} onClick={advance} />
           )}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+/** The Walk on: a brass plate between stations, the closing lever at the
+ *  night's last degree. */
+function WalkOn({ last, onClick }: { last: boolean; onClick: () => void }) {
+  if (!last)
+    return (
+      <div className="mech-actions block-walk">
+        <button type="button" className="bplate" onClick={onClick}>
+          Walk on
+        </button>
+      </div>
+    )
+  return (
+    <div className="closing">
+      <div className="lever-well">
+        <button type="button" className="lever" onClick={onClick}>
+          <span className="handle" aria-hidden="true" />
+          <span className="l-label">Pull to open the roof</span>
+        </button>
+      </div>
+      <p className="lever-note">The shutters part, the lamp bows, and tonight's letters take their place in the sky.</p>
+    </div>
+  )
+}
+
+/* ── The roof: shutters part, the constellation hangs, the lamp bows ─── */
+
+function Roof({
+  track,
+  night,
+  spentMinutes,
+  plannedMinutes,
+  litIds,
+  deferredCount,
+  sheet,
+}: {
+  track: Track
+  night: Night
+  spentMinutes: number
+  plannedMinutes: number
+  litIds: string[]
+  deferredCount: number
+  sheet: Scoresheet | undefined
+}) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    /* The theatre is watched from the top of the room. Two frames so the
+       shutters transition from closed; with reduced motion the transition
+       collapses and the roof stands open at once. */
+    window.scrollTo(0, 0)
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setOpen(true))
+    })
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+    }
+  }, [])
+
+  const litGlyphs = litIds.map((id) => track.ledger.find((e) => e.id === id)).filter((e) => e !== undefined)
+  const pts = conPoints(litGlyphs)
+  const shadows = useMemo(roofStarShadows, [])
+  const items = sheet ? Object.values(sheet.items) : []
+  const byClass = (v: Verification) => items.filter((i) => i.verification === v)
+
+  return (
+    <div className={`sroad night-room night-over${open ? ' roof-open' : ''}`}>
+      <NightGround />
+      <RoadLine here="night" nightIndex={night.index} />
+      <LampRail />
+      <main className="pagecol night">
+        <section
+          className="roofframe"
+          aria-label={
+            litGlyphs.length > 0
+              ? `The roof stands open. Tonight's constellation: ${litGlyphs.map((g) => g.roman).join(', ')}.`
+              : 'The roof stands open on the plain night sky.'
+          }
+        >
+          <i className="roof-stars" style={{ boxShadow: shadows }} aria-hidden="true" />
+          {pts.length > 1 && (
+            <svg className="conlines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polyline
+                points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="none"
+                stroke="rgba(244, 227, 174, 0.35)"
+                strokeWidth="0.22"
+              />
+            </svg>
+          )}
+          {litGlyphs.map((g, i) => (
+            <span key={g.id} className="con-star-wrap" style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%` }}>
+              <i className="con-star" aria-hidden="true" />
+              {/* labels alternate above and below the line: eighteen stars
+                  at 44px would otherwise collide and clip at the frame */}
+              <span
+                className={i % 2 === 1 ? 'con-l con-l-low' : 'con-l'}
+                lang={track.id}
+                translate="no"
+                style={{ transitionDelay: `${0.8 + i * 0.22}s` }}
+              >
+                {g.text}
+              </span>
+            </span>
+          ))}
+          <div className="shutter s-top" aria-hidden="true">
+            <div className="lip" />
+          </div>
+          <div className="shutter s-bot" aria-hidden="true">
+            <div className="lip" />
+          </div>
+        </section>
+
+        <section className="roofword" data-station>
+          <p className="rubric">the last degree</p>
+          <h1 className="roof-title">
+            <span className="gild">Night {night.index} is yours.</span>
+          </h1>
+          <div className="minrule roof-minrule">
+            <EngravedScale max={plannedMinutes} value={spentMinutes} />
+            <p className="cap">
+              Minutes, measured. Tonight was timed, not guessed: <b>{spentMinutes}</b> of the <b>{plannedMinutes}</b>{' '}
+              promised.
+            </p>
+          </div>
+          {litGlyphs.length > 0 ? (
+            <p className="roof-lit">
+              {litGlyphs.length === 1 ? 'One star hangs' : `${litGlyphs.length} stars hang`} in the slit above, each lit
+              by a graded production.
+            </p>
+          ) : (
+            <p className="roof-lit">No stars lit this sitting. Light comes from graded production, and it will come.</p>
+          )}
+          {deferredCount > 0 && (
+            <p className="deferred-note">
+              {deferredCount === 1
+                ? 'One reading was set aside tonight; the night is yours, with that debt named.'
+                : `${deferredCount} readings were set aside tonight; the night is yours, with those debts named.`}
+            </p>
+          )}
+          {night.isGate && items.length > 0 && (
+            <div className="sheet">
+              <p className="sheet-title">The gate scoresheet, by verification class, never averaged:</p>
+              <ul>
+                {(['machine', 'listener', 'self'] as const).map((v) => {
+                  const of = byClass(v)
+                  if (of.length === 0) return null
+                  return (
+                    <li key={v}>
+                      {v === 'machine' ? 'Machine graded' : v === 'listener' ? 'Listener verified' : 'Self attested'}:{' '}
+                      {of.filter((i) => i.pass).length} of {of.length} on the first try.
+                    </li>
+                  )
+                })}
+              </ul>
+              <p>Whatever wavered tonight bends the road ahead. Nothing is failed and nothing is hidden.</p>
+            </div>
+          )}
+          <div className="night-close-actions">
+            <Link className="bplate" to="/sky">
+              Step under the sky
+            </Link>
+            <Link className="btn btn-quiet" to="/">
+              Back to the inn
+            </Link>
+          </div>
         </section>
       </main>
     </div>

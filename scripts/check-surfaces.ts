@@ -222,6 +222,18 @@ export async function runSurfaceChecks(base: string, routes: string[]): Promise<
     for (const width of [1440, 360]) {
       await page.setViewport({ width, height: 900 })
       await new Promise((r) => setTimeout(r, 500))
+      /* fullPage capture relayouts the page at full-viewport height, and
+         vh-clamped paddings grow with it — so on a long page every rect
+         measured in the 900px layout points at the wrong pixels of the
+         capture (this shifted the ledger by whole sections). Measure in
+         the SAME layout the capture renders: resize the viewport to the
+         page's own height first, converging twice because the resize
+         itself moves vh units and grows the page. */
+      for (let pass = 0; pass < 2; pass++) {
+        const h = Number(await page.evaluate('document.documentElement.scrollHeight'))
+        await page.setViewport({ width, height: Math.min(Math.max(h, 900), 30000) })
+        await new Promise((r) => setTimeout(r, 400))
+      }
       const at = `${route} @${width}px`
 
       const clickables = JSON.parse(String(await page.evaluate(COLLECT_CLICKABLES))) as {

@@ -272,11 +272,11 @@ export const proofBank: ProofItem[] = [
   {
     id: 'bn-proof-decoder-n3-words',
     kind: 'decoder',
-    samples: ['bn.w.na', 'bn.w.shob', 'bn.w.lal', 'bn.w.shokal', 'bn.w.gorom', 'bn.w.mash', 'bn.w.bas'],
+    samples: ['bn.w.na', 'bn.w.shob', 'bn.w.lal', 'bn.w.shokal', 'bn.w.gorom', 'bn.w.mash', 'bn.w.bas', 'bn.w.kal'],
     payload: {
       kind: 'decoder',
-      text: 'না সব লাল সকাল গরম মাস বাস',
-      ledgerIds: ['bn.w.na', 'bn.w.shob', 'bn.w.lal', 'bn.w.shokal', 'bn.w.gorom', 'bn.w.mash', 'bn.w.bas'],
+      text: 'না সব লাল সকাল গরম মাস বাস কাল',
+      ledgerIds: ['bn.w.na', 'bn.w.shob', 'bn.w.lal', 'bn.w.shokal', 'bn.w.gorom', 'bn.w.mash', 'bn.w.bas', 'bn.w.kal'],
       verify: ['self', 'listener'],
     },
     verify: ['self', 'listener'],
@@ -378,11 +378,11 @@ export const proofBank: ProofItem[] = [
   {
     id: 'bn-proof-decoder-n4-words',
     kind: 'decoder',
-    samples: ['bn.w.ei', 'bn.w.ke', 'bn.w.uni', 'bn.w.ora', 'bn.w.eid', 'bn.w.dupur'],
+    samples: ['bn.w.ei', 'bn.w.ke', 'bn.w.keno', 'bn.w.uni', 'bn.w.ora', 'bn.w.eid', 'bn.w.dupur'],
     payload: {
       kind: 'decoder',
-      text: 'এই কে উনি ওরা ঈদ দুপুর',
-      ledgerIds: ['bn.w.ei', 'bn.w.ke', 'bn.w.uni', 'bn.w.ora', 'bn.w.eid', 'bn.w.dupur'],
+      text: 'এই কে কেন উনি ওরা ঈদ দুপুর',
+      ledgerIds: ['bn.w.ei', 'bn.w.ke', 'bn.w.keno', 'bn.w.uni', 'bn.w.ora', 'bn.w.eid', 'bn.w.dupur'],
       verify: ['self', 'listener'],
     },
     verify: ['self', 'listener'],
@@ -466,6 +466,23 @@ export const proofBank: ProofItem[] = [
       verify: ['self', 'listener'],
     },
     verify: ['self', 'listener'],
+  },
+  {
+    id: 'bn-proof-scribe-letter-line',
+    kind: 'scribe',
+    samples: ['bn.w.ma', 'bn.w.shob', 'bn.w.thik'],
+    payload: {
+      kind: 'scribe',
+      mode: 'dictation',
+      target: 'মা সব ঠিক',
+      prompt: { audio: pending },
+      hints: [
+        'A whole line of the letter home: ma, all is well.',
+        'Three words, five shapes. মা is one consonant wearing the tall stroke.',
+        'ঠিক opens on the breathy curled ঠ and wears its i sign: consonant key first, sign second.',
+      ],
+    },
+    verify: ['machine'],
   },
   {
     id: 'bn-proof-scribe-row6',
@@ -577,8 +594,13 @@ export const contracts: ContractTemplate[] = [
         text: 'When you hear a word you know, you will pick its correct spelling from convincing lookalikes.',
         provedBy: ['bn-proof-ear-i', 'bn-proof-ear-uu', 'bn-proof-ear-oi'],
       },
+      {
+        text: 'You will write a real letter home in your own hand. Each night closes by adding a line or two of your own, machine-graded word by word, and the finished letter is yours to send.',
+        provedBy: ['bn-proof-scribe-letter-line', 'bn-proof-scribe-own-voice'],
+      },
     ],
     limits: [
+      'A night asks one honest hour, and we say so up front rather than promise minutes it does not take. Two sittings are welcome: the night keeps your place and resumes where you stopped.',
       'Your reading speed will not match someone schooled in Bangla. That takes months of reading after the course, and we will not pretend otherwise.',
       'Rare conjuncts beyond the taught set will still stop you sometimes. The assembly rule rescues the transparent ones, not the opaque ones.',
       'Spelling choices like শ, ষ and স will sometimes need a dictionary. Fluent Bangla writers look them up too.',
@@ -607,6 +629,7 @@ export const contracts: ContractTemplate[] = [
       },
     ],
     limits: [
+      'A night asks one honest hour, and we say so up front rather than promise minutes it does not take. Two sittings are welcome: the night keeps your place and resumes where you stopped.',
       'These first nights are written for people who already speak Bangla and are learning to read it. A road that starts from zero spoken Bangla is not built yet. You are welcome to walk this one in the meantime, and it will sometimes lean on words you do not know; we say that here rather than let you find it out at night three.',
       'Thirty nights from zero is not fluency of any kind, and this contract will never call it that.',
       'You will decode script and hold a small set of words. Conversation comes later, with more road.',

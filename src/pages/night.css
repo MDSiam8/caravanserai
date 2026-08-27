@@ -1,24 +1,22 @@
-/* ── The night: an illuminated page under the desert sky ──────────────
-   The deliberate choice: the night is read as one manuscript opening. The
-   beat rail is the caravan's knotted cord strung across the page head; the
-   working block is the illuminated panel (lapis surface, inset light, gold
-   interlace bands); verdicts are the scribe's marginal notes; and the
-   completion screen stages the night's earned constellation, the one
-   sanctioned glow moment on this route.
+/* ── The night: the instrument room of the Lamplit Observatory ─────────
+   Ported from the r2-fusion design source. The deliberate choice: the
+   night is a long brass table walked downward under one moving lamp.
+   Finished blocks stay standing as engraved plaques in half-shadow, the
+   live block is a lapis chart in the lamp's pool, the seven beats are
+   degrees on a graduated arc, and every claimed number sits on an
+   engraved scale. Completion opens the roof: the shutters part and the
+   letters earned tonight hang as a constellation over the bowed lamp.
 
-   No Midnight tokens live here: no --bg-*, no --indigo, no mono eyebrows.
-   Labels are vermilion small-caps rubrics in the scribe's serif. */
+   Gold is earned light only: the arc gilds a finished beat, the roof
+   gilds the earned night. Brass is instrument metal, never reward. */
 
 .night {
   position: relative;
   z-index: 2;
   min-height: 100vh;
-  max-width: 920px;
-  margin: 0 auto;
-  padding: clamp(24px, 4.5vh, 48px) clamp(14px, 4vw, 32px) clamp(64px, 9vh, 110px);
   display: flex;
   flex-direction: column;
-  gap: var(--s5);
+  gap: clamp(26px, 4.5vh, 46px);
   font-size: var(--fs-3);
   color: var(--sr-skytext);
 }
@@ -29,302 +27,424 @@
   border-radius: 6px;
 }
 
-/* ── The page head ───────────────────────────────────────────────────── */
-.night-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  text-align: center;
+/* ── The night head: title left, the promised minutes engraved right ── */
+.nighthead { padding-top: clamp(8px, 2vh, 22px); }
+.nh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr);
+  gap: clamp(22px, 4vw, 54px);
+  align-items: end;
 }
-.night-eyebrow {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-3);
+@media (max-width: 820px) {
+  .nh-grid { grid-template-columns: 1fr; }
+}
+.nh-kicker {
+  font-size: var(--fs-2);
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--sr-verm-bright);
+  color: var(--sr-cream-dim);
 }
+.nh-kicker b { color: var(--sr-verm-bright); font-weight: 600; }
 .gate-tag { color: var(--sr-gold); letter-spacing: 0.26em; }
-.night-head h1 {
-  font-family: var(--font-scribe);
+.nh-title {
+  margin-top: 10px;
+  font-family: var(--font-observatory);
   font-weight: 600;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-  line-height: var(--lh-heading);
-  color: var(--sr-cream);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.08;
   letter-spacing: 0.02em;
+  color: var(--sr-cream);
 }
-.night-promise {
-  font-family: var(--font-scribe);
+.nh-promise {
+  margin-top: 14px;
   font-style: italic;
-  font-size: var(--fs-4);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
   color: var(--sr-cream-dim);
-  max-width: 56ch;
-  margin: 0 auto;
+  max-width: 44ch;
+  padding-left: 16px;
+  background: linear-gradient(to bottom, transparent 8%, rgba(205, 161, 75, 0.55) 8% 92%, transparent 92%)
+    no-repeat left top / 2px 100%;
 }
-.night-minutes {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-2);
+.minrule { justify-self: end; width: min(320px, 100%); }
+@media (max-width: 820px) { .minrule { justify-self: start; } }
+.minrule .scalerule { display: block; width: 100%; height: auto; font-family: var(--font-observatory); }
+.minrule .cap { margin-top: 2px; font-size: var(--fs-2); color: var(--sr-skydim); font-style: italic; }
+.minrule .cap b { color: var(--sr-cream-dim); font-weight: 500; }
+
+/* ── The graduated beat arc ──────────────────────────────────────────── */
+.beatarc svg { display: block; width: 100%; height: auto; }
+.beatarc .bt line { stroke: var(--sr-grad-dim); transition: stroke 0.6s ease; }
+.beatarc .bt .bdot { fill: var(--sr-gold-hi); opacity: 0; transition: opacity 0.6s ease; }
+.beatarc .bt .blabel {
+  font-family: var(--font-observatory);
+  font-size: 15.5px;
+  font-style: italic;
+  fill: var(--sr-skydim);
+  transition: fill 0.6s ease;
+}
+.beatarc .bt-done line { stroke: var(--sr-gold); }
+.beatarc .bt-done .blabel { fill: var(--sr-gold); }
+.beatarc .bt-done .bdot { opacity: 1; }
+.beatarc .arc-index { transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.arcline {
+  font-size: var(--fs-3);
   color: var(--sr-cream-dim);
-  letter-spacing: 0.04em;
+  text-align: center;
+  margin-top: -4px;
+  font-family: var(--font-observatory);
+}
+.arcline b { color: var(--sr-gold-hi); font-weight: 600; }
+.arcline i { color: var(--sr-skydim); }
+@media (max-width: 680px) {
+  .beatarc .blabel { display: none; }
 }
 
-/* ── The beat rail: the caravan's knotted cord ───────────────────────── */
-.thread {
-  list-style: none;
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 10px;
-  padding: var(--s4) var(--s2) calc(var(--s4) + 22px);
+/* ── Stations on the long table ──────────────────────────────────────── */
+.station { scroll-margin-top: 18px; }
+/* Engraved ink on brass cannot afford the half-shadow: a confirm plate in
+   a sleeping station catches the far light fully (0.78 x 1.32 = 1.03), or
+   its dark letters fall under 4.5:1. Measured by check:surfaces. */
+.sroad.lamplit [data-station]:not([data-awake='true']) .bplate:not([disabled]) {
+  filter: brightness(1.32);
+}
+.station .rubric { font-size: var(--fs-2); }
+
+/* A finished block rests as an engraved plaque in the half-shadow: one
+   brass hairline, the beat, the title, and its earned mark. */
+.station-past {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px 18px;
+  padding: 10px 4px 12px;
   background:
-    linear-gradient(to right, transparent, rgba(205, 161, 75, 0.32) 14% 86%, transparent) no-repeat top / 100% 1px,
-    linear-gradient(to right, transparent, rgba(205, 161, 75, 0.32) 14% 86%, transparent) no-repeat bottom / 100% 1px;
+    linear-gradient(90deg, rgba(201, 162, 81, 0.4), rgba(201, 162, 81, 0.08) 60%, transparent)
+      no-repeat bottom / 100% 1px;
 }
-.knot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
+.station-past .rubric { margin: 0; }
+.station-past .past-title {
+  text-align: left; /* outranks the landing sheet's centered section h2 */
+  font-family: var(--font-observatory);
+  font-weight: 600;
+  font-size: var(--fs-4);
+  color: var(--sr-cream);
+  letter-spacing: 0.01em;
 }
-.knot-mark {
-  width: 10px;
-  height: 10px;
+.past-mark {
+  font-family: var(--font-observatory);
+  font-style: italic;
+  font-size: var(--fs-2);
+  color: var(--sr-gold);
+  white-space: nowrap;
+}
+.past-mark::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
   transform: rotate(45deg);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(236, 223, 196, 0.32);
-  transition: background var(--t-med) var(--ease-out), box-shadow var(--t-med) var(--ease-out);
-}
-.knot-now .knot-mark {
-  background: var(--sr-cream);
-  box-shadow: 0 0 0 1.5px rgba(236, 223, 196, 0.28);
-}
-.knot-done .knot-mark {
   background: var(--sr-gold);
   box-shadow: inset 0 0 0 1px rgba(244, 227, 174, 0.5);
-  animation: knot-earned 1.6s var(--ease-out) 1;
 }
-/* Every knot keeps its beat name for the reader, but the cord stays one
-   unbroken line: only the current knot hangs its name beneath it. */
-.knot-beat {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  font-family: var(--font-scribe);
-  font-size: var(--fs-3);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--sr-cream);
-}
-.knot-now .knot-beat {
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 9px;
-}
-
-/* The completion pulse: earned light, decaying within 2s. */
-@keyframes knot-earned {
-  0% { box-shadow: 0 0 14px rgba(244, 227, 174, 0.55); }
-  100% { box-shadow: inset 0 0 0 1px rgba(244, 227, 174, 0.5); }
-}
-
-/* At phone width the knots tighten so the cord still reads as one line. */
 @media (max-width: 480px) {
-  .thread { gap: 7px; padding: var(--s3) var(--s1) calc(var(--s3) + 20px); }
-  .knot-mark { width: 8px; height: 8px; }
-  .knot-now .knot-beat { margin-top: 7px; }
+  .station-past { grid-template-columns: minmax(0, 1fr) auto; }
+  .station-past .rubric { display: none; }
 }
 
-/* ── The block: the illuminated panel ────────────────────────────────── */
-.block {
-  position: relative;
+/* The live station: the lapis chart under the lamp. .chart and .fillet
+   come from the shared Observatory sheet; this adds the night's rhythm. */
+.station-live {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  background:
-    radial-gradient(900px 420px at 50% 0, rgba(64, 86, 168, 0.16), transparent 70%),
-    linear-gradient(180deg, #152042, var(--sr-lapis) 24%, var(--sr-lapis-deep) 92%);
-  box-shadow:
-    0 26px 70px rgba(0, 0, 0, 0.5),
-    inset 0 0 80px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(150, 170, 255, 0.12);
-  padding: clamp(30px, 4.5vw, 50px) clamp(20px, 4.5vw, 56px) clamp(36px, 4.5vw, 54px);
 }
-.block .band { opacity: 0.85; }
-.block .b-top, .block .b-bottom { left: 26px; right: 26px; height: 15px; background-size: 33px 15px; }
-.block .b-top { top: 5px; }
-.block .b-bottom { bottom: 5px; }
-@media (max-width: 480px) {
-  .block .b-top, .block .b-bottom { left: 18px; right: 18px; height: 12px; background-size: 26px 12px; }
-}
-.block-beat {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-3);
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--sr-verm-bright);
-  text-align: center;
-}
-.block h2 {
-  font-family: var(--font-scribe);
-  font-weight: 600;
-  font-size: clamp(1.35rem, 3vw, 1.7rem);
-  line-height: var(--lh-heading);
-  color: var(--sr-cream);
-  text-align: center;
-  letter-spacing: 0.02em;
-}
-.block-prose {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-4);
-  line-height: 1.66;
-  color: var(--sr-cream);
-  max-width: var(--measure);
-}
+.station-live > .charth { margin-bottom: var(--s2); }
+.block-prose { max-width: var(--measure); }
 .block-walk { margin-top: var(--s2); }
 
-/* ── The letter specimen: the manuscript's illuminated capital ───────── */
+/* ── The letter specimen: a vellum plate clamped beside its notes ────── */
 .nb-specimen {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--s4) clamp(18px, 3.5vw, 36px);
+  grid-template-columns: minmax(190px, 0.85fr) minmax(220px, 1.15fr);
+  gap: var(--s4) clamp(20px, 3.5vw, 42px);
   align-items: start;
-  max-width: var(--measure);
   margin: 0;
 }
-.nb-specimen-glyph {
-  font-family: var(--font-bengali);
-  font-size: clamp(76px, 11vw, 118px);
-  line-height: 1.15;
-  color: var(--sr-cream);
-  padding: var(--s3) var(--s4);
-  background:
-    linear-gradient(180deg, rgba(236, 223, 196, 0.4), rgba(236, 223, 196, 0.4)) no-repeat 8% 24% / 84% 2px,
-    radial-gradient(120% 110% at 50% 40%, #1c2750, var(--sr-lapis-deep) 85%);
-  box-shadow:
-    inset 0 0 34px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(150, 170, 255, 0.14);
+@media (max-width: 700px) {
+  .nb-specimen { grid-template-columns: 1fr; }
 }
-.nb-specimen-caption {
+.spec-plate {
+  padding: clamp(18px, 3vw, 30px);
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
-  padding-top: var(--s2);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
-.nb-specimen-name {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-5);
-  color: var(--sr-cream);
-}
-.nb-specimen-roman {
-  color: var(--sr-gold);
+.spec-glyph {
+  font-family: var(--font-bengali);
+  font-size: clamp(96px, 14vw, 150px);
+  line-height: 1.15;
   font-weight: 600;
+  color: var(--sr-inkbrown);
+  text-shadow: 0 1px 0 rgba(255, 250, 230, 0.55), 0 -1px 0 rgba(60, 44, 16, 0.25);
 }
-.nb-specimen-anatomy {
-  font-family: var(--font-scribe);
+.spec-name { margin-top: 2px; font-size: var(--fs-3); font-style: italic; color: #4c3a15; }
+.spec-name b { font-style: normal; font-weight: 600; color: var(--sr-inkbrown); }
+.spec-side { display: flex; flex-direction: column; gap: var(--s3); padding-top: var(--s1); }
+.spec-anatomy {
+  font-family: var(--font-observatory);
   font-style: italic;
   font-size: var(--fs-3);
   color: var(--sr-cream-dim);
   max-width: 48ch;
 }
-.nb-specimen-strokes {
+.spec-strokes {
   list-style: none;
   counter-reset: stroke;
   display: flex;
   flex-direction: column;
-  gap: var(--s1);
-  margin-top: var(--s1);
+  gap: var(--s2);
 }
-.nb-specimen-strokes li {
+.spec-strokes li {
   counter-increment: stroke;
-  font-family: var(--font-scribe);
   font-size: var(--fs-3);
   color: var(--sr-cream);
-  padding-left: 26px;
+  padding-left: 32px;
   position: relative;
+  line-height: 1.55;
 }
-.nb-specimen-strokes li::before {
+/* the numbered brass rivet each stroke hangs from */
+.spec-strokes li::before {
   content: counter(stroke);
   position: absolute;
-  left: 2px;
-  top: 0;
-  font-family: var(--font-scribe);
+  left: 0;
+  top: 1px;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
   font-size: var(--fs-1);
-  letter-spacing: 0.08em;
-  color: var(--sr-verm-bright);
   font-weight: 600;
-}
-@media (max-width: 480px) {
-  .nb-specimen { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .nb-specimen-strokes li { text-align: left; }
+  color: #f2dfa8;
+  background: radial-gradient(circle at 35% 30%, #8a6a2c, #57431a 60%, #33260b);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.35), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-/* ── Completion: the nightly reward, staged ──────────────────────────── */
-.night-close {
+/* ── Bridges: cross-script hooks, quiet and compass-aware ────────────── */
+.bridges { display: flex; flex-direction: column; gap: var(--s2); }
+.bridge {
+  font-family: var(--font-observatory);
+  font-style: italic;
+  font-size: var(--fs-3);
+  color: var(--sr-cream-dim);
+  max-width: 46ch;
+  padding-left: var(--s4);
+  background: linear-gradient(to bottom, transparent 8%, rgba(201, 162, 81, 0.5) 8% 92%, transparent 92%)
+    no-repeat left top / 2px 100%;
+}
+.bridge-tag {
+  font-style: normal;
+  font-size: var(--fs-1);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sr-brass);
+  margin-right: 6px;
+}
+
+/* ── The closing lever: the night's last degree ──────────────────────── */
+.closing { text-align: center; padding: var(--s4) 0 var(--s3); }
+.lever-well { display: inline-block; position: relative; }
+.lever {
   display: flex;
   flex-direction: column;
-  gap: var(--s5);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 2px;
+  border-radius: 6px;
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+/* the brass mount the lever rides in */
+.lever::before {
+  content: '';
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  width: 58px;
+  height: 13px;
+  margin-left: -29px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #a37c31, #57431a 60%, #33260b);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.5), 0 3px 7px rgba(0, 0, 0, 0.5);
+}
+.lever .handle {
+  display: block;
+  z-index: 1;
+  width: 26px;
+  height: 74px;
+  border-radius: 13px 13px 6px 6px;
+  position: relative;
+  background:
+    linear-gradient(90deg, rgba(255, 238, 185, 0.55), rgba(255, 238, 185, 0) 40%),
+    linear-gradient(180deg, #d9b45f, #96742f 55%, #57431a);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.7), inset 0 -3px 4px rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 92%;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.6, 1.4);
+}
+.lever .handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 38px;
+  height: 20px;
+  margin-left: -19px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 40% 30%, #f2dfa8, #b98f3e 55%, #52400f);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.5);
+}
+.lever:hover .handle { transform: rotate(-4deg); }
+.lever:active .handle { transform: rotate(-26deg); }
+.lever .l-label {
+  font-family: var(--font-observatory);
+  font-weight: 600;
+  font-size: var(--fs-3);
+  color: var(--sr-gold);
+  letter-spacing: 0.05em;
+}
+.lever:hover .l-label { color: var(--sr-gold-hi); }
+.lever-note { margin-top: 10px; font-size: var(--fs-2); font-style: italic; color: var(--sr-skydim); }
+
+/* ── The roof: completion theatre ────────────────────────────────────── */
+.roofframe {
+  position: relative;
+  height: clamp(320px, 52vh, 520px);
+  overflow: hidden;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(70, 90, 150, 0) 30%, rgba(90, 110, 170, 0.12) 52%, rgba(70, 90, 150, 0) 74%),
+    #04070f;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+.roof-stars {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: transparent;
+}
+.conlines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.con-star-wrap { position: absolute; width: 0; height: 0; }
+.con-star {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #ffedbe;
+  box-shadow: 0 0 10px 3px rgba(255, 215, 130, 0.8), 0 0 30px 10px rgba(255, 190, 90, 0.3);
+}
+.con-l {
+  position: absolute;
+  transform: translate(-50%, -120%);
+  font-family: var(--font-bengali);
+  font-size: clamp(19px, 4.5vw, 44px);
+  font-weight: 600;
+  color: var(--sr-gold-hi);
+  text-shadow: 0 0 22px rgba(244, 227, 174, 0.6);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+/* every second label hangs under its star, so neighbours never collide */
+.con-l.con-l-low { transform: translate(-50%, 32%); }
+.roof-open .con-l { opacity: 1; }
+/* the shutters: ribbed panels that part along the brass lip */
+.shutter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 52%;
+  z-index: 3;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.38) 0 3px, transparent 3px 96px),
+    linear-gradient(180deg, #0c1123, #131b36 60%, #0e1428);
+  transition: transform 2s cubic-bezier(0.6, 0, 0.3, 1);
+}
+.shutter.s-top { top: 0; box-shadow: inset 0 -30px 60px rgba(0, 0, 0, 0.5); }
+.shutter.s-bot { bottom: 0; box-shadow: inset 0 30px 60px rgba(0, 0, 0, 0.5); }
+.shutter .lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background:
+    linear-gradient(90deg, rgba(255, 238, 185, 0.35), rgba(255, 238, 185, 0.06) 30%, rgba(255, 238, 185, 0.06) 70%, rgba(255, 238, 185, 0.35)),
+    linear-gradient(180deg, #b98f3e, #6b5220 60%, #3a2b0c);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.8);
+}
+.shutter.s-top .lip { bottom: 0; }
+.shutter.s-bot .lip { top: 0; }
+.roof-open .shutter.s-top { transform: translateY(-102%); }
+.roof-open .shutter.s-bot { transform: translateY(102%); }
+
+/* the word under the open roof */
+.roofword {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
   align-items: center;
   text-align: center;
   color: var(--sr-cream);
-  font-family: var(--font-scribe);
+  font-family: var(--font-observatory);
   font-size: var(--fs-4);
   max-width: 640px;
   margin: 0 auto;
   width: 100%;
 }
-.night-close > p { max-width: 52ch; }
-/* Two subtleties keep this headline actually gold:
-   1. `.night-head h1` sets cream at higher specificity than `.gild`, so the
-      clip-text transparency must be restated here or cream paints over it.
-   2. drop-shadow, not text-shadow: on background-clip:text a text-shadow
-      paints through the transparent glyphs and washes the gold to cream. */
-.night-head h1.night-title-gild { color: transparent; }
-.night-title-gild {
-  animation: night-gild 1.8s var(--ease-out) 1;
+.roofword .rubric { text-align: center; }
+.roof-title {
+  font-family: var(--font-observatory);
+  font-weight: 600;
+  font-size: clamp(2rem, 5.5vw, 3.2rem);
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.roof-title .gild {
+  background-image: linear-gradient(100deg, var(--sr-gold-dim), var(--sr-gold) 35%, var(--sr-gold-hi) 50%, var(--sr-gold) 65%, var(--sr-gold-dim));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   filter: drop-shadow(0 0 16px rgba(210, 160, 70, 0.28));
 }
-@keyframes night-gild {
-  0% { filter: drop-shadow(0 0 26px rgba(240, 205, 110, 0.6)); }
-  100% { filter: drop-shadow(0 0 16px rgba(210, 160, 70, 0.28)); }
+.roof-minrule { justify-self: auto; width: min(320px, 100%); }
+.roof-lit { max-width: 52ch; }
+.deferred-note { font-style: italic; color: var(--sr-cream-dim); max-width: 52ch; }
+/* the word rises once the shutters have parted */
+.roofword > * { opacity: 0; transform: translateY(10px); transition: opacity 0.9s ease 0.9s, transform 0.9s ease 0.9s; }
+.roofword > .rubric { transition-delay: 0.7s; }
+.roofword > .night-close-actions { transition-delay: 1.5s; }
+.roof-open .roofword > * { opacity: 1; transform: none; }
+
+/* the lamp bows: the earned light outshines the working light */
+.night-over .flamegrp { transform: scale(0.55); transition: transform 0.9s ease; }
+.night-over .carry .halo { opacity: 0.32; }
+.night-over .pool { opacity: 0.16; }
+/* on a phone the bowed lamp leaves the frame entirely; the sky needs the
+   whole width and the gutter comes back to the word beneath it */
+@media (max-width: 600px) {
+  .night-over .lamprail,
+  .night-over .poolclip { display: none; }
+  .sroad.night-over .pagecol { padding-left: clamp(14px, 4vw, 32px); }
 }
-.lit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  align-items: center;
-  width: 100%;
-}
-.lit > p { color: var(--sr-cream); }
-.night-constellation {
-  display: block;
-  width: 100%;
-  max-width: 640px;
-  height: auto;
-  margin: 0 auto;
-  animation: const-rise 1.6s var(--ease-out) 1;
-}
-@keyframes const-rise {
-  0% { opacity: 0; transform: translateY(14px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-.night-constellation-glyph {
-  font-family: var(--font-bengali);
-  font-size: 27px;
-  fill: var(--sr-cream);
-}
-.deferred-note {
-  font-style: italic;
-  color: var(--sr-cream-dim);
-  max-width: 52ch;
-}
+
 .sheet {
   display: flex;
   flex-direction: column;
@@ -335,25 +455,14 @@
   background: linear-gradient(to right, transparent, rgba(205, 161, 75, 0.35) 20% 80%, transparent) no-repeat top / 100% 1px;
 }
 .sheet-title {
-  font-family: var(--font-scribe);
-  font-size: var(--fs-3);
+  font-size: var(--fs-2);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--sr-verm-bright);
   font-weight: 600;
 }
-.sheet ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  color: var(--sr-cream);
-}
-.sheet > p:last-child {
-  font-style: italic;
-  color: var(--sr-cream-dim);
-  max-width: 52ch;
-}
+.sheet ul { list-style: none; display: flex; flex-direction: column; gap: var(--s1); color: var(--sr-cream); }
+.sheet > p:last-child { font-style: italic; color: var(--sr-cream-dim); max-width: 52ch; }
 .night-close-actions {
   display: flex;
   flex-wrap: wrap;
@@ -362,21 +471,21 @@
   justify-content: center;
   margin-top: var(--s3);
 }
+.night-close-actions .bplate { text-decoration: none; }
+
+/* ── The resume station ──────────────────────────────────────────────── */
+.night-resume .lede { max-width: 52ch; }
 
 /* ── The missing night ───────────────────────────────────────────────── */
 .night-missing { justify-content: center; text-align: center; }
 .night-missing h1 {
-  font-family: var(--font-scribe);
+  font-family: var(--font-observatory);
   font-size: clamp(1.8rem, 4vw, 2.4rem);
   color: var(--sr-cream);
 }
 .night-missing a { color: var(--sr-gold); }
 .night-missing a:hover { color: var(--sr-gold-hi); }
-.night-missing p {
-  font-family: var(--font-scribe);
-  color: var(--sr-cream-dim);
-  margin-top: var(--s4);
-}
+.night-missing p { color: var(--sr-cream-dim); margin-top: var(--s4); }
 
 .sr-only {
   position: absolute;
@@ -387,7 +496,10 @@
   white-space: nowrap;
 }
 
+/* Reduced motion: the roof stands open, the lever sits pulled, nothing
+   glides. Transitions are already collapsed by the shared .sroad rule;
+   this pins the roof's resting state explicitly. */
 @media (prefers-reduced-motion: reduce) {
-  .night * { transition: none !important; animation: none !important; }
-  .night-constellation { animation: none; }
+  .night *, .night *::before, .night *::after { transition: none !important; animation: none !important; }
+  .roof-open .roofword > * { opacity: 1; transform: none; }
 }

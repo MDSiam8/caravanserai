@@ -1,8 +1,11 @@
 /**
- * Night 1, "The hidden vowel". The matra, the standalone vowel অ and when
- * it hides, the first five consonants each with their own specimen, a five
- * question checkpoint, an eight word reading wall, and the seed recording
- * the whole road is built on (saveAs 'bn-seed-letter').
+ * Night 1, "The hidden vowel". One honest hour: the matra, the standalone
+ * vowel অ and when it hides, six letters each with their own specimen and
+ * bridges, the first gauntlet on the ক ত ন look-alikes, the bench debut
+ * (মা is the first word ever set on it), a nine word reading wall, a six
+ * question checkpoint, the first line of the letter home traced by hand,
+ * the first ladder, the seed recording the whole road is built on
+ * (saveAs 'bn-seed-letter'), and the opening of the learner's own reply.
  *
  * THE_LETTER is the real letter home shown closed in the spark; night 30
  * imports it to open it. Its text is a night-30 payoff artifact and is not
@@ -22,7 +25,8 @@ import { pending } from './glyphs'
 export const THE_LETTER =
   'আমার সোনা, কেমন আছিস? আমি ভালো আছি। আজ সকালে উঠানে বসে তোর কথা ভাবছিলাম। সকালে চা বানাতে গেলেই তোর কথা মনে পড়ে। তুই ছোটবেলায় আমার আঁচল ধরে হাঁটতি, আর এখন কত দূরে থাকিস। বাড়ির আমগাছে এবার অনেক আম ধরেছে। তুই এলে তোর জন্য রেখে দেব। রাতে খাওয়ার সময় সবাই তোর গল্প করে। তোর নানি বলে, আমাদের মানিক একদিন ঠিক ফিরে আসবে। শরীরের যত্ন নিস, ঠিকমতো খাস। মন খারাপ করিস না। যেখানেই থাকিস, মনে রাখিস, এই বাড়ি তোর, এই মন তোর। তাড়াতাড়ি ফিরে আয়। আমি পথ চেয়ে আছি। ইতি, তোর মা'
 
-/* Night 1: the hidden vowel, the standalone অ, the first five consonants */
+/* Night 1: the hidden vowel, the standalone অ, the first six consonants,
+   and মা, the road's first bench word, taken whole and on trust. */
 export const ledger: LedgerEntry[] = [
   { id: 'bn.l.a', text: 'অ', roman: 'o', gloss: 'the first vowel, the sound hiding inside every bare consonant', kind: 'letter', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
   { id: 'bn.l.ka', text: 'ক', roman: 'ko', gloss: 'the k you already say in kotha and kaka', kind: 'letter', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
@@ -38,23 +42,26 @@ export const ledger: LedgerEntry[] = [
   { id: 'bn.w.oto', text: 'অত', roman: 'oto', gloss: 'that much, so much', kind: 'word', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
   { id: 'bn.w.toto', text: 'তত', roman: 'toto', gloss: 'that much, the answering half of koto in comparisons', kind: 'word', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
   { id: 'bn.w.norom', text: 'নরম', roman: 'norom', gloss: 'soft', kind: 'word', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
+  /* মা is taught whole tonight, on the bench and in the reply: ম you know,
+     and the tall aa stroke rides along on trust until night 2 names it. */
+  { id: 'bn.w.ma', text: 'মা', roman: 'ma', gloss: 'mother, the word this road is walking toward', kind: 'word', anchor: { type: 'spoken' }, taughtNight: 1, audio: pending },
 ]
 
 /* No misconception is first referenced by id on night 1. The registry
    entries this night teaches against (bn.inherent-vowel-everywhere,
    bn.inherent-vowel-is-a) are first wired to blocks on later nights; the
-   checkpoint feedback here teaches the models in plain words instead. */
+   checkpoint and gauntlet feedback here teach the models in plain words. */
 export const misconceptions: Misconception[] = []
 
 export const night: Night = {
   id: 'bn-n01',
   index: 1,
   title: 'The hidden vowel',
-  promise: 'The vowel that hides, six shapes with their own portraits, and eight real words read aloud.',
+  promise: 'The vowel that hides, six shapes with their own portraits, the first bench word, and nine real words read aloud.',
   isGate: false,
   introduces: [
     'bn.l.a', 'bn.l.ka', 'bn.l.ta', 'bn.l.na', 'bn.l.ma', 'bn.l.ra',
-    'bn.w.mon', 'bn.w.kor', 'bn.w.kom', 'bn.w.koto', 'bn.w.mot', 'bn.w.oto', 'bn.w.toto', 'bn.w.norom',
+    'bn.w.mon', 'bn.w.kor', 'bn.w.kom', 'bn.w.koto', 'bn.w.mot', 'bn.w.oto', 'bn.w.toto', 'bn.w.norom', 'bn.w.ma',
   ],
   audioPending: true,
   blocks: [
@@ -62,9 +69,9 @@ export const night: Night = {
       id: 'bn-n01-spark',
       beat: 'spark',
       mode: 'exposition',
-      minutes: 2,
+      minutes: 3,
       title: 'A letter you cannot read yet',
-      prose: `Here is a real letter home, the kind this whole road is named for. ${THE_LETTER} That is a mother writing to the child she misses, in ordinary spoken Bangla, the kind you have heard across kitchen tables your whole life. Tonight it is closed to you, and saying so plainly is where we start. Keep walking, one night at a time, and on night 30 you will read this letter aloud, in full, at your own pace.`,
+      prose: `Here is a real letter home, the kind this whole road is named for. ${THE_LETTER} That is a mother writing to the child she misses, in ordinary spoken Bangla, the kind you have heard across kitchen tables your whole life. Tonight it is closed to you, and saying so plainly is where we start. Keep walking, one night at a time, and on night 30 you will read this letter aloud, in full, at your own pace. Tonight is a full hour, and it is built to be walked in one sitting or two; the road remembers where you stopped. Before the hour ends you will trace the letter's last line with your own hand, and you will set down the first word of your own letter back. A letter deserves an answer, and yours starts tonight.`,
     },
     {
       id: 'bn-n01-matra',
@@ -89,6 +96,13 @@ export const night: Night = {
           'Draw the roof stroke first, left to right.',
           'From under the roof, curl the belly: down, around, and back up, leaving it open toward the left.',
           'Finish with the spine: one straight drop from the roof, down the right side.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'sounds-like',
+            note: 'You have said this sound your whole life: the rounded o that opens oto and onek. When the shape wobbles, say অত out loud and let the sound you trust hold the letter steady.',
+          },
         ],
       },
       prose: 'This is অ, and you have been saying it your whole life: the rounded o that opens oto and onek. It leads a double life, and tonight you learn both halves. When a word begins with the o sound, অ stands at the front as a full letter, as in অত, that much. Everywhere else it hides: every bare consonant in Bangla carries this same o inside it for free, with nothing written down. You will hear the hidden vowel working all night. The letter itself only steps out when o starts the word.',
@@ -138,7 +152,7 @@ export const night: Night = {
       id: 'bn-n01-ta',
       beat: 'learn',
       mode: 'recognition',
-      minutes: 1,
+      minutes: 2,
       title: 'ত, the closed loop',
       specimen: {
         glyph: 'ত',
@@ -150,8 +164,15 @@ export const night: Night = {
           'From the roof, swing down and around into a loop that closes on itself.',
           'Run the tail out to the right, back up along the roof.',
         ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ক wears a slanted cross-stick through its hook. ত ties one clean closed loop and never crosses itself. When you hesitate, look for the stick: stick means ক, no stick means ত.',
+          },
+        ],
       },
-      prose: 'This is ত, the soft t of tumi, said with the tongue touching the teeth. Bare, it reads to. You will find it in মত, opinion, in কত, how much, and doubled in তত, that much. ত has a look-alike problem: its clean closed loop lives one shape away from the hooked curve of ক, and new readers mix the two up for about a week. So look closely now, while the difference is fresh, and settle it early.',
+      prose: 'This is ত, the soft t of tumi, said with the tongue touching the teeth. Bare, it reads to. You will find it in মত, opinion, in কত, how much, and doubled in তত, that much. ত has a look-alike problem: its clean closed loop lives one shape away from the hooked curve of ক, and new readers mix the two up for about a week. So look closely now, while the difference is fresh, and settle it early. Later tonight a whole gauntlet of quick looks will drill exactly this.',
       mechanic: {
         kind: 'meaning',
         prompt: 'One of these three shapes is ত. Which one?',
@@ -176,7 +197,7 @@ export const night: Night = {
       id: 'bn-n01-na',
       beat: 'learn',
       mode: 'recognition',
-      minutes: 1,
+      minutes: 2,
       title: 'ন, the diving hook',
       specimen: {
         glyph: 'ন',
@@ -187,6 +208,13 @@ export const night: Night = {
           'Draw the roof, left to right.',
           'Drop the stem straight down from the roof.',
           'At the bottom, hook back up toward the left, and leave the hook open.',
+        ],
+        bridges: [
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ত closes its loop all the way round. ন dives from the roof and leaves its hook open at the bottom, like a boat waiting to be filled. Closed loop means ত, open hook means ন.',
+          },
         ],
       },
       prose: 'Here is ন, the n of na and nam. Bare, it reads no. Tonight it closes মন, mind, and opens নরম, soft. Listen to what happens at the end of মন: the hidden vowel inside the final letter usually falls silent, which is why the word is mon and never mono. Your mouth has been making that choice correctly since you were two years old. The page is only writing down what you already do.',
@@ -225,6 +253,18 @@ export const night: Night = {
           'Draw the roof, left to right.',
           'Drop the stem from the roof.',
           'At the foot, tie the knot: a small closed triangle leaning left.',
+        ],
+        bridges: [
+          {
+            requires: 'latin-cursive',
+            kind: 'looks-like',
+            note: 'Tilt a lowercase cursive m and you have the belly of ম. Borrow the hand you already have. It is a way to hold the shape, not a story about where it came from.',
+          },
+          {
+            requires: 'none',
+            kind: 'contrast',
+            note: 'ম ties its foot into a closed knot. ন leaves its foot open, a hook and nothing more. Closed knot means ম, open hook means ন. Check the foot before you trust the stem.',
+          },
         ],
       },
       prose: 'This is ম, the m of ma, most likely the first sound you ever made on purpose. Bare, it reads mo. It opens মন, mind, and মত, opinion, and it closes কম, less, and নরম, soft. Four everyday words, one small knotted letter. Feel how the hidden vowel carries it: মন needs no vowel mark anywhere, and your mouth still knows to say mon.',
@@ -271,6 +311,192 @@ export const night: Night = {
       },
     },
     {
+      id: 'bn-n01-row',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 2,
+      title: 'The six together',
+      mechanic: {
+        kind: 'scribe',
+        mode: 'trace',
+        target: 'অ ক ত ন ম র',
+        prompt: 'অ ক ত ন ম র',
+        hints: [
+          'One roof each for now. The joining comes when letters make words.',
+          'Name each shape aloud as you finish it: shore o, ko, to, no, mo, ro.',
+          'ক and ত are the pair to watch. Cross-stroke on ক, one closed loop on ত.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-gauntlet',
+      beat: 'challenge',
+      mode: 'recognition',
+      minutes: 3,
+      title: 'The gauntlet: ক, ত, ন, ম',
+      prose: 'Now the look-alikes get drilled on purpose. Eight quick looks, one after another. Each look gives you fifteen seconds, counted where you can see them, and running out never fails you: it only marks that look as over the window, and the count freezes whenever feedback is open, so reading the teaching costs you nothing. What this builds is the glance that fluent readers use: stick, loop, open hook, knotted foot, seen before you have time to think.',
+      mechanic: {
+        kind: 'gauntlet',
+        windowSeconds: 15,
+        rounds: [
+          {
+            prompt: 'Find ত, the closed loop.',
+            options: [
+              { text: 'ত', correct: true, feedback: 'Yes. One clean loop, closed on itself, with no stick cutting through it. That closed loop is the whole signature of ত.' },
+              { text: 'ক', feedback: 'This is ক. The slanted cross-stick through the hook gives it away. ত never crosses itself; it ties one closed loop and runs out along the roof.' },
+              { text: 'ন', feedback: 'This is ন, the diving hook that stays open at the bottom. ত closes its loop all the way round. Open means ন, closed means ত.' },
+            ],
+          },
+          {
+            prompt: 'Find ক, the hook with the cross-stick.',
+            options: [
+              { text: 'ক', correct: true, feedback: 'Right. The slanted stick cutting through the hook is the one thing no look-alike of ক carries. Find the stick and you have found the letter.' },
+              { text: 'ত', feedback: 'This is ত, the closed loop. It has no cross-stroke anywhere. The letter you want wears a slanted stick straight through its curve.' },
+              { text: 'র', feedback: 'This is র, the triangle with the short slash at its corner. The slash sits low on the left, a small cut. ক wears its stick straight through the middle of the hook.' },
+            ],
+          },
+          {
+            prompt: 'Find ন, the open diving hook.',
+            options: [
+              { text: 'ন', correct: true, feedback: 'Yes. The stem dives from the roof and the hook stays open at the bottom, like a boat. Nothing closes, nothing crosses. That openness is ন.' },
+              { text: 'ম', feedback: 'This is ম. Look at the foot: it ties into a small closed knot. ন leaves its foot open. Closed knot means ম, open hook means ন.' },
+              { text: 'ত', feedback: 'This is ত, whose loop closes completely before the tail runs out along the roof. The letter you want never closes: its hook stays open at the bottom.' },
+            ],
+          },
+          {
+            prompt: 'Which shape ties a knot at its foot?',
+            options: [
+              { text: 'ম', correct: true, feedback: 'Right. ম drops a stem and ties a small closed knot at the bottom, the knot that says mo. No other shape tonight closes its foot like that.' },
+              { text: 'ন', feedback: 'ন hooks back at the bottom but never closes: the foot stays open. The knotted foot you want belongs to ম. Check whether the foot is sealed shut.' },
+              { text: 'র', feedback: 'র closes a triangle, but its signature is the short slash cutting the lower left corner, not a knot on a stem. The knotted foot belongs to ম.' },
+            ],
+          },
+          {
+            prompt: 'Which word ends in the closed loop?',
+            options: [
+              { text: 'কত', correct: true, feedback: 'Yes. কত ends with ত, the closed loop, and reads koto, how much. Ending shapes are worth the glance: they carry the last sound of the word.' },
+              { text: 'কম', feedback: 'কম ends with ম, the knotted foot, and reads kom, less. The closed loop of ত stands at the end of কত instead. Match the last shape to the last sound.' },
+              { text: 'কর', feedback: 'কর ends with র, the slashed triangle, and reads kor, do. The closed loop you were sent to find is ত, waiting at the end of কত.' },
+            ],
+          },
+          {
+            prompt: 'Which word ends in the open hook?',
+            options: [
+              { text: 'মন', correct: true, feedback: 'Right. মন ends with ন, the open diving hook, and reads mon, mind. The final hidden vowel stays silent, exactly as your mouth says it.' },
+              { text: 'মত', feedback: 'মত ends with ত, the closed loop, and reads mot, opinion. The open hook of ন stands at the end of মন. Open against closed, every time.' },
+              { text: 'কম', feedback: 'কম ends with ম, the foot tied into a knot, and reads kom, less. The open hook you want is ন, and tonight it closes the word মন.' },
+            ],
+          },
+          {
+            prompt: 'Find র, the triangle with the slash.',
+            options: [
+              { text: 'র', correct: true, feedback: 'Yes. The closed triangle with the short slash cutting its lower left corner. The slash is the signature; letters without it are different people.' },
+              { text: 'ম', feedback: 'This is ম, the stem with the knotted foot. Its knot leans left but nothing slashes through it. The slashed triangle you want is র.' },
+              { text: 'ক', feedback: 'This is ক. Its stick cuts through the middle of a hook, long and slanted. র wears only a short slash at the corner of a closed triangle.' },
+            ],
+          },
+          {
+            prompt: 'Which word opens with ত?',
+            options: [
+              { text: 'তত', correct: true, feedback: 'Right. তত opens and closes with the closed loop, toto, that much: the answering half of কত in comparisons. Two loops, one word.' },
+              { text: 'কত', feedback: 'কত opens with ক, the hook wearing its cross-stick, and reads koto. The word that OPENS with the closed loop is তত. First shape, first sound.' },
+              { text: 'নরম', feedback: 'নরম opens with ন, the open diving hook, and reads norom, soft. The closed loop of ত leads the word তত instead. Check the first shape again.' },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-bench-ma',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 3,
+      title: 'The bench: your first word is মা',
+      prose: 'Now the bench. Think of a compositor at a printing press: trays of movable type, and a composing stick where pieces are seated one by one until a word stands. The first word ever set on this bench is মা. Ma. Mother. The word the letter home is signed with. You know its first piece already: ম, the knotted foot. The second piece is new, and we borrow it openly: one tall stroke, া, the aa sign. It belongs to tomorrow night, where it gets its full portrait and its rules. Tonight, take it whole and on trust: ম plus the tall stroke says ma. Seat the pieces in speaking order, ম first, then the stroke, and strike.',
+      mechanic: {
+        kind: 'bench',
+        mode: 'assemble',
+        target: 'মা',
+        sorts: ['ম', 'া', 'ন', 'র'],
+        prompt: 'Ma, mother. One beat: ma. The knotted ম, then the tall aa stroke leaning beside it.',
+        hints: [
+          'Two pieces only. The other sorts in the drawer are bystanders.',
+          'ম goes first. The tall stroke follows it, the way the aa follows the m in your mouth.',
+          'The model above the stick shows the finished word. Match it piece for piece.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-bench-norom',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 2,
+      title: 'The bench: build নরম',
+      prose: 'One more word on the bench, this time built entirely from tonight: নরম, soft. Three consonants, no signs, and the hidden vowel does all the singing: no, ro, then a final m that keeps its vowel quiet. Norom.',
+      mechanic: {
+        kind: 'bench',
+        mode: 'assemble',
+        target: 'নরম',
+        sorts: ['ন', 'র', 'ম', 'ক'],
+        prompt: 'Norom, soft. Two beats: no, rom. Three pieces in speaking order.',
+        hints: [
+          'First sound first: the open diving hook of ন.',
+          'The middle is র, the slashed triangle. Say the word slowly and hear the r roll.',
+          'The final ম keeps its hidden vowel silent, so the word ends on a bare m hum.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-copy',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 2,
+      title: 'Type your first word',
+      mechanic: {
+        kind: 'scribe',
+        mode: 'copy',
+        target: 'মন',
+        prompt: 'মন',
+        hints: [
+          'Two shapes make mon: ম, then ন. Find them on the board below.',
+          'Type ম first. Its hidden o does the singing, so there is no vowel key to press.',
+          'On the keyboard a word is letter after letter in speaking order. The screen joins the roofs for you.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-dict',
+      beat: 'practice',
+      mode: 'production',
+      minutes: 2,
+      title: 'Write what you hear',
+      mechanic: {
+        kind: 'scribe',
+        mode: 'dictation',
+        target: 'কর',
+        prompt: { audio: pending },
+        hints: [
+          'One syllable: kor. Two shapes carry all of it.',
+          'The o after the k is the hidden vowel. No key exists for it, because the page never writes it.',
+          'K is ক and the rolled r is র. Two keys, pressed in the order you hear the sounds.',
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-wall',
+      beat: 'challenge',
+      mode: 'production',
+      minutes: 3,
+      title: 'The word wall',
+      prose: 'Six shapes in, and the floodgate opens a crack: nine real words, every one already living in your mouth. Read each aloud at your own pace and let the sounds snap into meaning. A note on counting, used from tonight on: on this road a word walks in beats, and a beat is one syllable, one push of the voice. মন is one beat, কত is two, নরম is two. And one more honest thing your mouth already knows: at the end of many words the hidden o goes quiet, so মন is mon and কর is kor, while কত keeps its final o and reads koto. মা stands on the wall too, your bench word, wearing tomorrow’s tall stroke. Say each word the way you have always said it, and trust your mouth over the page.',
+      mechanic: {
+        kind: 'decoder',
+        text: 'মা মন কর কম কত মত অত তত নরম',
+        ledgerIds: ['bn.w.ma', 'bn.w.mon', 'bn.w.kor', 'bn.w.kom', 'bn.w.koto', 'bn.w.mot', 'bn.w.oto', 'bn.w.toto', 'bn.w.norom'],
+        verify: ['self', 'listener'],
+      },
+    },
+    {
       id: 'bn-n01-check1',
       beat: 'checkpoint',
       mode: 'recognition',
@@ -291,7 +517,7 @@ export const night: Night = {
           },
           {
             text: 'মত',
-            feedback: 'The word you heard ended in an n sound, and ত writes the soft t of tumi instead. This spelling reads mot, opinion, a real word waiting on the wall tonight, but not the one you heard.',
+            feedback: 'The word you heard ended in an n sound, and ত writes the soft t of tumi instead. This spelling reads mot, opinion, a real word from the wall tonight, but not the one you heard.',
           },
         ],
       },
@@ -401,94 +627,106 @@ export const night: Night = {
       },
     },
     {
-      id: 'bn-n01-row',
-      beat: 'practice',
+      id: 'bn-n01-check6',
+      beat: 'checkpoint',
+      mode: 'recognition',
+      minutes: 1,
+      title: 'The pieces of মা',
+      mechanic: {
+        kind: 'meaning',
+        prompt: 'মা is one beat, ma. Which pieces build it, in order?',
+        options: [
+          {
+            text: 'ম first, then the tall aa stroke.',
+            correct: true,
+            feedback: 'Yes. The knotted ম leads, and the tall stroke follows in speaking order, giving the m its open aa. That order, sound first on the page, holds for every word you will ever set.',
+          },
+          {
+            text: 'The tall stroke first, then ম.',
+            feedback: 'The stroke writes the aa that comes AFTER the m in your mouth, so it stands after ম on the page too. Say the word slowly, ma, and seat the pieces in the order the sounds arrive.',
+          },
+          {
+            text: 'ম alone: its hidden vowel says ma.',
+            feedback: 'Close, but the hidden vowel inside a bare consonant is the rounded o, never aa. ম alone says mo. To reach the wide open ma, the tall aa stroke must stand beside it.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'bn-n01-longcopy',
+      beat: 'apply',
       mode: 'production',
-      minutes: 2,
-      title: 'The six together',
+      minutes: 3,
+      title: 'The last line of the letter',
+      prose: 'Go back to the letter one more time and look at how it ends: ইতি, তোর মা. Iti, tor ma. The letter ends here, from your Ma. That is how a Bangla letter signs itself, and tonight your hand traces it. Three of its shapes are honestly ahead of you, and we name them now so you copy them knowingly: ই is the full letter i, waiting on night 4. The small curl on the first ত is the i sign, arriving tomorrow. The second ত is held from both sides, a curl in front and a tall stroke behind: that is the o sign, which waits a little further down the road. Everything else is already yours: ত, র, and মা, the word you set on the bench tonight. Trace the whole line slowly. From tonight on, every night copies one more piece of this letter, and the shapes you own in it grow night by night.',
       mechanic: {
         kind: 'scribe',
         mode: 'trace',
-        target: 'অ ক ত ন ম র',
-        prompt: 'অ ক ত ন ম র',
+        target: 'ইতি তোর মা',
+        prompt: 'ইতি তোর মা',
         hints: [
-          'One roof each for now. The joining comes when letters make words.',
-          'Name each shape aloud as you finish it: shore o, ko, to, no, mo, ro.',
-          'ক and ত are the pair to watch. Cross-stroke on ক, one closed loop on ত.',
+          'Slow is right. This is the first line of the letter your hand has ever touched.',
+          'The shapes you know, trace with their names: to, ro, ma. The new ones, follow like a path in the dark.',
+          'Say the line aloud as you finish: iti, tor ma. The letter ends here, from your Ma.',
         ],
       },
     },
     {
-      id: 'bn-n01-copy',
-      beat: 'practice',
-      mode: 'production',
-      minutes: 1,
-      title: 'Type your first word',
-      mechanic: {
-        kind: 'scribe',
-        mode: 'copy',
-        target: 'মন',
-        prompt: 'মন',
-        hints: [
-          'Two shapes make mon: ম, then ন. Find them on the board below.',
-          'Type ম first. Its hidden o does the singing, so there is no vowel key to press.',
-          'On the keyboard a word is letter after letter in speaking order. The screen joins the roofs for you.',
-        ],
-      },
-    },
-    {
-      id: 'bn-n01-dict',
-      beat: 'practice',
-      mode: 'production',
-      minutes: 2,
-      title: 'Write what you hear',
-      mechanic: {
-        kind: 'scribe',
-        mode: 'dictation',
-        target: 'কর',
-        prompt: { audio: pending },
-        hints: [
-          'One syllable: kor. Two shapes carry all of it.',
-          'The o after the k is the hidden vowel. No key exists for it, because the page never writes it.',
-          'K is ক and the rolled r is র. Two keys, pressed in the order you hear the sounds.',
-        ],
-      },
-    },
-    {
-      id: 'bn-n01-wall',
+      id: 'bn-n01-ladder',
       beat: 'challenge',
       mode: 'production',
-      minutes: 2,
-      title: 'The word wall',
-      prose: 'Six shapes in, and the floodgate opens a crack: eight real words, every one already living in your mouth. Read each aloud at your own pace and let the sounds snap into meaning. A note on counting, used from tonight on: on this road a word walks in beats, and a beat is one syllable, one push of the voice. মন is one beat, কত is two, নরম is two. And one more honest thing your mouth already knows: at the end of many words the hidden o goes quiet, so মন is mon and কর is kor, while কত keeps its final o and reads koto. Say each word the way you have always said it, and trust your mouth over the page.',
+      minutes: 4,
+      title: 'The ladder: set your mark',
+      prose: 'Last reading work of the night, and it introduces the only rival this road will ever give you: yesterday’s you. The nine words of the wall come back in a new order. You will read the line aloud three times. The first read sets your mark, measured in seconds by the machine, kept honestly, and never shown to anyone else. The second and third reads race that mark. Tonight there is no yesterday yet, so tonight you are laying the first rung. Tomorrow night, and every night after, the ladder will hand you your own earlier self to climb past. Whether each read was clean is your own word, and the scoresheet says so plainly.',
       mechanic: {
-        kind: 'decoder',
-        text: 'মন কর কম কত মত অত তত নরম',
-        ledgerIds: ['bn.w.mon', 'bn.w.kor', 'bn.w.kom', 'bn.w.koto', 'bn.w.mot', 'bn.w.oto', 'bn.w.toto', 'bn.w.norom'],
-        verify: ['self', 'listener'],
+        kind: 'ladder',
+        text: 'নরম মন অত কর মা কম তত কত মত',
+        ledgerIds: ['bn.w.norom', 'bn.w.mon', 'bn.w.oto', 'bn.w.kor', 'bn.w.ma', 'bn.w.kom', 'bn.w.toto', 'bn.w.koto', 'bn.w.mot'],
       },
     },
     {
       id: 'bn-n01-record',
       beat: 'apply',
       mode: 'production',
-      minutes: 3,
+      minutes: 4,
       title: 'Leave your voice at the door',
-      prose: 'Now the recording this whole road is built on. Speak a short letter home in your own words, half a minute or more, to someone you love. Then read tonight aloud: the six shapes with their names, shore o, ko, to, no, mo, ro, and then your two first words, মন and কর. This recording stays on this device and goes nowhere else. On later nights you will take dictation from your own voice, and on night 30 the letter you spoke tonight meets the one you will write.',
+      prose: 'Now the recording this whole road is built on. Speak a short letter home in your own words, half a minute or more, to someone you love. Then read tonight aloud: the six shapes with their names, shore o, ko, to, no, mo, ro, and then your first words, মা, মন and কর. This recording stays on this device and goes nowhere else. On later nights you will take dictation from your own voice, and on night 30 the letter you spoke tonight meets the one you will write.',
       mechanic: {
         kind: 'record',
-        prompt: 'Speak your letter home in your own words. Then read aloud, naming each shape: shore o, ko, to, no, mo, ro, and finish with the words mon and kor.',
+        prompt: 'Speak your letter home in your own words. Then read aloud, naming each shape: shore o, ko, to, no, mo, ro, and finish with the words ma, mon and kor.',
         saveAs: 'bn-seed-letter',
         skipNote: 'No microphone tonight is no failure. Walk on; later nights will offer course audio where they can, and this door stays open for your voice any night you come back.',
+      },
+    },
+    {
+      id: 'bn-n01-reply',
+      beat: 'apply',
+      mode: 'production',
+      minutes: 4,
+      title: 'The first word of your letter back',
+      prose: 'The mother’s letter ends with মা. Yours begins tonight. Every night from now on closes the same way: you write one more line of your own letter home, and the app keeps every line you write, in order, until night 30 hands you back a letter that is entirely yours. Tonight the letter needs only its first word. Choose a frame below and write it in script, or switch to your own words and write your name, or the name of the person your letter is for, as best you can. A first word written shakily is still a first word written.',
+      mechanic: {
+        kind: 'reply',
+        intro: 'Set down the first word of your letter home. A frame if you want company, your own word if you want your name on it.',
+        frames: [
+          {
+            text: 'মা',
+            gloss: 'Ma. Mother. The word this road is named for, and the person most letters home begin with. Two pieces you set on the bench tonight.',
+          },
+          {
+            text: 'মন',
+            gloss: 'Mon. Mind, heart. Some letters open with what they carry, and yours can open with the heart itself. Your first typed word, standing first.',
+          },
+        ],
       },
     },
     {
       id: 'bn-n01-echo',
       beat: 'echo',
       mode: 'exposition',
-      minutes: 1,
+      minutes: 2,
       title: 'Say the rule back',
-      prose: 'Teach it to the empty room, in Bangla if you like. Where does the o of মন come from, when no vowel is written anywhere? And why does অ appear at the front of অত but nowhere in মন? If your answer names the hidden vowel inside every bare consonant, and the full letter that only stands when o itself starts the word, tonight is truly yours. If it wobbles, walk back to the portraits and look again. The road counts honesty, not speed.',
+      prose: 'Teach it to the empty room, in Bangla if you like. Where does the o of মন come from, when no vowel is written anywhere? Why does অ appear at the front of অত but nowhere in মন? And why does মা need its tall stroke when মন needs nothing at all? If your answers name the hidden vowel inside every bare consonant, the full letter that only stands when o itself starts the word, and the borrowed aa stroke that tomorrow explains in full, tonight is truly yours. If one wobbles, walk back to the portraits and look again. The road counts honesty, not speed.',
     },
   ],
 }

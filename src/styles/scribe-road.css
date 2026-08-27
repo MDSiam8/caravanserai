@@ -8,6 +8,8 @@
    inset shadow, interlace bands), ink underlines, and earned gold. */
 
 .sroad {
+  /* relative: the Observatory's lamp rail and light pool anchor to it */
+  position: relative;
   min-height: 100vh;
   background: var(--sr-night);
   color: var(--sr-skytext);
@@ -620,51 +622,78 @@ a.nightcard:active { transform: translateY(1px); }
 .beatprog i.now { background: var(--sr-cream); }
 .minuteline { text-align: center; font-size: var(--fs-3); color: var(--sr-cream-dim); margin-top: var(--s2); }
 
-/* ── the road line: one quiet serif line at the top of every route ── */
+/* ── the road line: the Observatory's nav band ──
+   The demo's road-rule nav: dark band under a brass hairline, wordmark in
+   gold, the engraved thirty-night scale riding the right edge. Sticky, so
+   the promise ("Night N of 30") never scrolls out of reach. */
 .roadline {
-  position: relative;
-  z-index: 5;
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
+  align-items: center;
+  gap: clamp(10px, 3vw, 28px);
+  flex-wrap: wrap;
+  padding: 9px clamp(16px, 4vw, 44px) 7px;
+  font-family: var(--font-observatory);
+  background:
+    linear-gradient(90deg, rgba(201, 162, 81, 0.55), rgba(201, 162, 81, 0.18) 25%, rgba(201, 162, 81, 0.18) 75%, rgba(201, 162, 81, 0.55)) no-repeat bottom / 100% 1px,
+    linear-gradient(180deg, rgba(7, 11, 22, 0.96), rgba(10, 15, 30, 0.92));
+  backdrop-filter: blur(3px);
+}
+.roadline a { text-decoration: none; font-size: 16px; color: var(--sr-skydim); transition: color var(--t-fast) ease; }
+.roadline a:hover { color: var(--sr-cream); }
+.roadline .rl-mark { font-weight: 600; font-size: 16.5px; letter-spacing: 0.05em; color: var(--sr-gold); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.roadline .rl-mark:hover { color: var(--sr-gold-hi); }
+.roadline a[aria-current='page'] { color: var(--sr-cream); }
+.rl-road { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rl-road svg { display: block; width: clamp(130px, 26vw, 300px); height: 34px; flex: 0 1 auto; font-family: var(--font-observatory); }
+.rl-night { font-size: 15px; color: var(--sr-cream-dim); white-space: nowrap; }
+.rl-night b { color: var(--sr-gold-hi); font-weight: 600; }
+@media (max-width: 460px) {
+  /* the numeral pair carries the fact; the rule needs real width to read */
+  .rl-road svg { display: none; }
+}
+/* On the front door the painted sky begins at the very top of the page:
+   the road line stays the Scribe's Road's quiet floating serif line, and
+   the engraved scale stays out of the landing's design. */
+.sroad > .roadline:has(+ .hero) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   align-items: baseline;
   gap: var(--s4) var(--s5);
-  flex-wrap: wrap;
   padding: 18px clamp(16px, 4vw, 44px) 14px;
   font-family: var(--font-scribe);
   font-variant-caps: small-caps;
   letter-spacing: 0.08em;
-  font-size: var(--fs-4);
+  background: none;
+  backdrop-filter: none;
 }
-.roadline a { text-decoration: none; color: var(--sr-road-dim); transition: color var(--t-fast) ease; }
-.roadline a:hover { color: var(--sr-cream); }
-.roadline .rl-mark { color: var(--sr-cream); }
-.roadline a[aria-current='page'] { color: var(--sr-cream); }
-.roadline .rl-span { flex: 1; }
-/* On the front door the painted sky begins at the very top of the page:
-   the road line floats over the scene instead of banding above it. */
-.sroad > .roadline:has(+ .hero) { position: absolute; top: 0; left: 0; right: 0; }
+.sroad > .roadline:has(+ .hero) a { font-size: var(--fs-4); color: var(--sr-road-dim); }
+.sroad > .roadline:has(+ .hero) a:hover { color: var(--sr-cream); }
+.sroad > .roadline:has(+ .hero) .rl-mark { font-weight: 400; letter-spacing: 0.08em; color: var(--sr-cream); margin-right: auto; }
+.sroad > .roadline:has(+ .hero) a[aria-current='page'] { color: var(--sr-cream); }
+.sroad > .roadline:has(+ .hero) .rl-road { display: none; }
 
-/* ── the night ground: the desert behind every inner page ── */
-.nightground { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.nightground .ng-stars { position: absolute; top: 0; left: 0; width: 2px; height: 2px; border-radius: 50%; background: transparent; }
-.nightground .ng-dunes {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: clamp(120px, 24vh, 260px);
+/* ── the night ground: the observatory room behind every inner page ──
+   Deep lapis washes, the static starfield, and the meridian lines engraved
+   on the wall (with the graduated quadrant cut along the middle circle).
+   Fixed, pointer-events none, painted once; nothing here animates. */
+.nightground {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
   background:
-    radial-gradient(130% 150% at 16% 128%, #17223e 42%, transparent 63%),
-    radial-gradient(150% 160% at 82% 138%, #101a30 46%, transparent 66%),
-    linear-gradient(to top, #0a1120, rgba(10, 17, 32, 0) 72%);
+    radial-gradient(1200px 500px at 50% -100px, rgba(52, 72, 140, 0.2), transparent 70%),
+    radial-gradient(900px 700px at 85% 30%, rgba(38, 52, 104, 0.12), transparent 70%),
+    radial-gradient(1000px 800px at 8% 78%, rgba(64, 50, 20, 0.1), transparent 70%);
 }
-.nightground .ng-crest {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(70px, 14vh, 150px);
-  height: 1px;
-  background: linear-gradient(to right, transparent 8%, rgba(158, 180, 235, 0.13) 34%, rgba(158, 180, 235, 0.05) 52%, rgba(158, 180, 235, 0.11) 74%, transparent 94%);
-}
+.nightground .ng-stars { position: absolute; top: 0; left: 0; width: 2px; height: 2px; border-radius: 50%; background: transparent; }
+.nightground .ng-meridians { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.85; }
 
 /* the pause: quiet chrome, never gold (gold is earned light) */
 .stillbtn { font-family: var(--font-scribe); font-size: var(--fs-3); color: var(--sr-road-dim); padding: 6px 10px; font-style: normal; }
@@ -683,3 +712,360 @@ html.still .stars-b { opacity: 0.7; }
   .sroad *, .sroad *::before, .sroad *::after { animation: none !important; transition: none !important; }
   .stars-b { opacity: 0.7; }
 }
+
+/* ════ THE LAMPLIT OBSERVATORY ════════════════════════════════════════════
+   Ported from the r2-fusion design source. Inner pages are the instrument
+   room: brass and lapis, one working lamp, every claimed number on an
+   engraved scale. The classes below are the shared vocabulary wave-2
+   surfaces build against; each carries a short header saying what it is
+   and how to use it. Gold stays earned light only. */
+
+/* .lamplit is set by LampRail (chrome/lamp.tsx) on its .sroad host while
+   the lamp is mounted. It scopes the room's type, the reading-column
+   clearance for the rail, and the half-shadow. Pages never set it by hand. */
+.lamplit { font-family: var(--font-observatory); font-size: 17px; line-height: 1.66; }
+.lamplit .pagecol { padding-left: 76px; }
+@media (min-width: 901px) { .lamplit .pagecol { padding-left: 120px; } }
+@media (min-width: 1080px) { .lamplit .pagecol { padding-left: clamp(14px, 4vw, 32px); } }
+
+/* ── the lamp's pool: the only pool in the room, and it moves with you ── */
+.poolclip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.pool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 1100px;
+  transform: translateY(-320px);
+  transition: transform 1.35s cubic-bezier(0.45, 0.05, 0.2, 1), opacity 1.2s ease;
+  will-change: transform;
+}
+.pool i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: radial-gradient(62% 48% at min(38%, 330px) 50%, rgba(255, 196, 110, 0.13), rgba(255, 180, 90, 0.05) 55%, transparent 78%);
+}
+.pool i.p2 {
+  background: radial-gradient(34% 26% at min(21%, 190px) 50%, rgba(255, 214, 140, 0.11), transparent 70%);
+  animation: sr-lampbreath 4.9s ease-in-out infinite;
+}
+.pool i.p3 {
+  background: radial-gradient(78% 62% at min(40%, 380px) 50%, rgba(255, 186, 96, 0.05), transparent 78%);
+  animation: sr-lampbreath 7.3s ease-in-out infinite reverse;
+}
+@keyframes sr-lampbreath {
+  0% { opacity: 0.78; }
+  13% { opacity: 0.96; }
+  22% { opacity: 0.84; }
+  37% { opacity: 1; }
+  52% { opacity: 0.88; }
+  66% { opacity: 0.98; }
+  79% { opacity: 0.82; }
+  100% { opacity: 0.78; }
+}
+
+/* ── the graduated rail the lamp rides: a brass column, ticked like every
+   scale here. Positioned by viewport width so the lamp stands just left of
+   the 860px reading column. ── */
+.lamprail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 170px;
+  z-index: 3;
+  pointer-events: none;
+  left: max(0px, calc((100vw - 860px) / 2 - 108px));
+}
+.railline { position: absolute; inset: 0; }
+.railline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 22px;
+  width: 4px;
+  background: linear-gradient(90deg, #52400f, var(--sr-brass) 45%, var(--sr-engrave));
+  box-shadow: 1px 0 0 rgba(242, 223, 168, 0.16), -2px 0 7px rgba(0, 0, 0, 0.6);
+}
+.railline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30px;
+  width: 9px;
+  background: repeating-linear-gradient(180deg, rgba(138, 106, 44, 0.5) 0 1.5px, transparent 1.5px 64px);
+  opacity: 0.75;
+}
+.carry {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 170px;
+  transform: translateY(220px);
+  transition: transform 1.35s cubic-bezier(0.45, 0.05, 0.2, 1);
+  will-change: transform;
+}
+.carry .halo {
+  position: absolute;
+  left: 58.8%;
+  top: 47%;
+  width: 330px;
+  height: 330px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 196, 110, 0.2), rgba(255, 176, 80, 0.07) 48%, transparent 74%);
+  animation: sr-lampbreath 3.8s ease-in-out infinite;
+}
+.carry svg.lampsvg { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.6)); }
+.flamegrp, .flamewob { transform-box: fill-box; transform-origin: 50% 88%; }
+.flamewob { animation: sr-flamewob 2.7s ease-in-out infinite alternate; }
+@keyframes sr-flamewob {
+  from { transform: scaleY(1) skewX(0deg); }
+  to { transform: scaleY(1.07) skewX(-2.6deg); }
+}
+@media (max-width: 900px) {
+  .lamprail, .carry { width: 104px; }
+  .railline::before { left: 13px; width: 3px; }
+  .railline::after { left: 19px; width: 7px; }
+  .carry .halo { width: 230px; height: 230px; }
+}
+@media (max-width: 480px) {
+  .lamprail, .carry { width: 92px; }
+  .carry .halo { width: 200px; height: 200px; }
+}
+/* the tab is hidden: the flame holds still until the learner returns */
+.lamp-hidden .pool i, .lamp-hidden .carry .halo, .lamp-hidden .flamewob { animation-play-state: paused !important; }
+
+/* ── the half-shadow: the lamp decides which station is awake ──
+   Pages mark block containers data-station; LampRail marks the active one
+   data-awake="true". Non-awake stations rest in readable half-shadow
+   (fusion-tuned: text contrast stays at or above 4.5:1), and polished
+   brass parts catch even the far light so asleep controls hold their
+   reading contrast. */
+.lamplit [data-station] { transition: filter 1s ease; }
+.lamplit [data-station]:not([data-awake='true']) { filter: brightness(0.78) saturate(0.85); }
+.lamplit [data-station]:not([data-awake='true'])
+  :is(.bplate:not([disabled]), .sortkey, .mslot.filled, .opt, .benchlever:not([disabled]) .handle, .lever .handle) {
+  filter: brightness(1.16);
+}
+/* vermilion is the one ink the half-shadow starves (3.78:1 dimmed); the
+   same 1.16 lift the brass gets brings it back to 4.87:1. Measured. */
+.lamplit [data-station]:not([data-awake='true']) .rubric { filter: brightness(1.16); }
+/* brass takes moving glints from the lamp; the vellum warms under it */
+.lamplit [data-awake='true'] .clamp { animation: sr-brassglint 5.6s ease-in-out infinite; }
+.lamplit [data-awake='true'] .clamp.c-tr, .lamplit [data-awake='true'] .clamp.c-bl { animation-delay: -2.7s; }
+.lamplit [data-awake='true'] :is(.bplate:not([disabled]), .sortkey:not(.spent), .mslot.filled, .opt) { animation: sr-brassglint 5.6s ease-in-out infinite; }
+/* the hand over the brass outshines the flame: hover feedback wins */
+.lamplit [data-awake='true'] :is(.bplate:not([disabled]), .sortkey:not(.spent), .opt):hover { animation: none; }
+@keyframes sr-brassglint {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.26); }
+}
+.vellum::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(120% 90% at 30% 18%, rgba(255, 206, 130, 0.15), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.lamplit [data-awake='true'] .vellum::after { opacity: 1; }
+
+/* ── .chart: the lapis chart panel, the Observatory's station surface.
+   Pair with .fillet (below) for the engraved brass frame. Put the
+   station's .rubric, .charth, and .lede at the top. ── */
+.chart {
+  position: relative;
+  background:
+    radial-gradient(820px 380px at 50% 0, rgba(64, 86, 168, 0.16), transparent 70%),
+    linear-gradient(180deg, #152042, var(--sr-lapis) 24%, var(--sr-lapis-deep) 92%);
+  box-shadow:
+    0 26px 70px rgba(0, 0, 0, 0.5),
+    inset 0 0 80px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(150, 170, 255, 0.12);
+  padding: clamp(30px, 4.6vw, 54px) clamp(18px, 4.6vw, 58px) clamp(36px, 4.8vw, 56px);
+}
+/* .fillet: the brass fillet framing a .chart, engraved twin hairlines with
+   four corner screws. Markup: div.fillet[aria-hidden] holding
+   i.tl + i.tr + i.bl + i.br */
+.fillet {
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(201, 162, 81, 0.55), rgba(201, 162, 81, 0.15) 30%, rgba(201, 162, 81, 0.15) 70%, rgba(201, 162, 81, 0.55)) no-repeat top / 100% 1px,
+    linear-gradient(90deg, rgba(20, 14, 2, 0.8), rgba(20, 14, 2, 0.4)) no-repeat 0 1px / 100% 1px,
+    linear-gradient(90deg, rgba(201, 162, 81, 0.55), rgba(201, 162, 81, 0.15) 30%, rgba(201, 162, 81, 0.15) 70%, rgba(201, 162, 81, 0.55)) no-repeat bottom / 100% 1px,
+    linear-gradient(0deg, rgba(201, 162, 81, 0.45), rgba(201, 162, 81, 0.12) 40%) no-repeat left / 1px 100%,
+    linear-gradient(0deg, rgba(201, 162, 81, 0.45), rgba(201, 162, 81, 0.12) 40%) no-repeat right / 1px 100%;
+}
+.fillet i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--sr-brass-hi), #b98f3e 45%, #52400f 85%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+}
+.fillet i::after {
+  content: '';
+  position: absolute;
+  left: 1.5px;
+  right: 1.5px;
+  top: 3.6px;
+  height: 1.6px;
+  background: rgba(30, 20, 4, 0.8);
+  border-radius: 1px;
+  transform: rotate(-28deg);
+}
+.fillet .tl { top: -4px; left: -4px; }
+.fillet .tr { top: -4px; right: -4px; }
+.fillet .bl { bottom: -4px; left: -4px; }
+.fillet .br { bottom: -4px; right: -4px; }
+
+/* ── .vellum: the specimen/engraving plate, warm skin clamped to the
+   table. Ink on it is var(--sr-inkbrown). Add .clamp corners (below) so it
+   reads as held, not floating. position:relative is load-bearing: clamps
+   and the awake warm wash anchor to it. ── */
+.vellum {
+  position: relative;
+  color: var(--sr-inkbrown);
+  background:
+    radial-gradient(120% 90% at 50% 8%, rgba(255, 248, 224, 0.5), transparent 60%),
+    radial-gradient(90% 120% at 12% 96%, rgba(120, 90, 40, 0.18), transparent 55%),
+    radial-gradient(110% 100% at 88% 90%, rgba(120, 90, 40, 0.14), transparent 55%),
+    linear-gradient(168deg, #e2d4ae, var(--sr-vellum) 40%, var(--sr-vellum-deep));
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.55),
+    inset 0 0 40px rgba(96, 72, 30, 0.28),
+    inset 0 1px 0 rgba(255, 250, 230, 0.6);
+  border-radius: 3px;
+}
+/* .clamp: a brass corner clamp holding vellum to the table. Markup: spans
+   inside the .vellum, span.clamp.c-tl etc., aria-hidden; any subset works
+   and two opposite corners already read as pinned. */
+.clamp {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  z-index: 3;
+  background:
+    linear-gradient(135deg, rgba(255, 235, 175, 0.5), rgba(255, 235, 175, 0) 45%),
+    linear-gradient(180deg, var(--sr-brass), var(--sr-brass-mid) 55%, #52400f);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 180, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+}
+.clamp::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--sr-brass-hi), #a37c31 50%, #43310e 90%);
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+}
+.clamp.c-tl { top: -8px; left: -8px; clip-path: polygon(0 0, 100% 0, 100% 40%, 40% 40%, 40% 100%, 0 100%); }
+.clamp.c-tr { top: -8px; right: -8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 60% 100%, 60% 40%, 0 40%); }
+.clamp.c-bl { bottom: -8px; left: -8px; clip-path: polygon(0 0, 40% 0, 40% 60%, 100% 60%, 100% 100%, 0 100%); }
+.clamp.c-br { bottom: -8px; right: -8px; clip-path: polygon(60% 0, 100% 0, 100% 100%, 0 100%, 0 60%, 60% 60%); }
+.clamp.c-tl::after, .clamp.c-tr::after, .clamp.c-bl::after, .clamp.c-br::after { inset: auto; width: 13px; height: 13px; }
+.clamp.c-tl::after { left: 4px; top: 4px; }
+.clamp.c-tr::after { right: 4px; top: 4px; }
+.clamp.c-bl::after { left: 4px; bottom: 4px; }
+.clamp.c-br::after { right: 4px; bottom: 4px; }
+
+/* ── .bplate: the brass plate button, the room's confirm/act voice — a
+   machined part with detent feel (brightness on hover, a 1.5px press on
+   :active). Brass is the instrument's metal, not a reward; gilding still
+   only ever marks earned results. Use .inkbtn (the underlined ink link,
+   defined above) for quiet secondary actions; .inkbtn.dark is its voice
+   on vellum. ── */
+.bplate {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-observatory);
+  font-weight: 600;
+  font-size: 16.5px;
+  letter-spacing: 0.04em;
+  color: var(--sr-engrave);
+  text-shadow: 0 1px 0 rgba(255, 235, 180, 0.35);
+  padding: 11px 26px 12px;
+  border-radius: 3px;
+  /* One step brighter than the fusion demo's plate, press depth a hairline:
+     the same measured treatment mechanics.css documents (engrave ink vs the
+     darkest stop 4.99:1) — check:surfaces reads the padding ring, and the
+     Compass/Sky plates sat at 3.5:1 with the demo's dark stop and band. */
+  background:
+    linear-gradient(160deg, rgba(255, 238, 185, 0.42), rgba(255, 238, 185, 0) 38%),
+    linear-gradient(180deg, #d9b05c, #bf9542 45%, #b28c40);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 180, 0.65),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.24),
+    inset 2px 0 3px rgba(255, 230, 170, 0.14),
+    0 5px 12px rgba(0, 0, 0, 0.5);
+  transition: filter 0.2s ease, transform 0.12s ease;
+}
+.bplate:hover { filter: brightness(1.1); }
+.bplate:active {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.4), 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+.bplate:disabled { cursor: default; filter: saturate(0.4) brightness(0.75); transform: none; }
+.inkbtn.dark { color: #4a3610; }
+.inkbtn.dark::after { background: linear-gradient(90deg, transparent, rgba(74, 54, 16, 0.7), transparent); }
+.inkbtn.dark:hover { color: var(--sr-inkbrown); }
+
+/* ── station prose: .rubric (defined above, centered for the landing's
+   panels) sets left inside Observatory surfaces; .charth is the station
+   heading; .lede already matches the room's measure. ── */
+[data-station] .rubric, .chart .rubric { text-align: left; margin-bottom: 0; }
+/* .sroad prefix: (0,2,0) so a .charth on a section heading beats the
+   landing's centered `.sroad section h2` (0,1,2) */
+.sroad .charth,
+.charth {
+  font-family: var(--font-observatory);
+  font-weight: 600;
+  font-size: clamp(1.7rem, 3.4vw, 2.25rem);
+  color: var(--sr-cream);
+  letter-spacing: 0.01em;
+  text-align: left;
+  margin-top: 6px;
+}
+
+/* ── .slip: the verdict slip, a strip of vellum fed out of the instrument.
+   Hidden until .out; add .right when the answer is true and the slip
+   itself gilds (earned light). Head in .s-head, body in .s-body. Wrong
+   answers name the misconception in the body; a slip never just says
+   "wrong". ── */
+.slip {
+  position: relative;
+  min-height: 96px;
+  max-width: 44ch;
+  color: var(--sr-inkbrown);
+  font-size: 16.5px;
+  line-height: 1.6;
+  padding: 16px 20px 18px;
+  background: linear-gradient(172deg, #e0d2ac, var(--sr-vellum) 55%, var(--sr-vellum-deep));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 0 26px rgba(96, 72, 30, 0.22), inset 0 1px 0 rgba(255, 250, 230, 0.6);
+  border-radius: 2px;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.slip.out { opacity: 1; transform: none; }
+.slip .s-head { font-weight: 600; font-size: 15.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #66301a; }
+.slip.right .s-head { color: #4f3b0b; }
+.slip .s-body { margin-top: 5px; }
+.slip.right {
+  background: linear-gradient(172deg, #e6d6a8, #dcc584 50%, #c9ae66);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(140, 100, 30, 0.3), inset 0 1px 0 rgba(255, 252, 235, 0.7), 0 0 34px rgba(220, 175, 80, 0.28);
+}
+
+/* ── .scalerule: the engraved-scale readout (EngravedScale in
+   chrome/RoadLine.tsx). Every claimed number in the room renders on one:
+   minutes measured, sorts seated, words read, stars lit. Give it a sized
+   container; it fills the width. ── */
+.scalerule { display: block; width: 100%; max-width: 320px; height: auto; font-family: var(--font-observatory); }

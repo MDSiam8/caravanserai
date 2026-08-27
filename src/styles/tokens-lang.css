@@ -29,5 +29,26 @@
   --sr-cream-hi: #f6ecd4; /* emphasis inside cream prose */
   --sr-focus: rgba(125, 150, 255, 0.8); /* focus ring, readable on gold via the dark inner ring */
   --font-scribe: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  /* The Lamplit Observatory (additive, lifted from the r2-fusion design
+     source): brass instrument metal, the lamp's flame, vellum plates,
+     engraved inks. Inner pages are the instrument room; the landing keeps
+     the Scribe's Road. */
+  --sr-brass: #c9a251; /* polished brass face */
+  --sr-brass-hi: #f2dfa8; /* the highlight a lamp puts on brass */
+  --sr-brass-mid: #8a6a2c; /* turned brass in half shadow */
+  --sr-brass-dark: #4d3a14; /* the engraved twin hairline's dark half */
+  --sr-engrave: #241a06; /* letters cut into brass */
+  --sr-vellum: #d9c9a2; /* the specimen plates */
+  --sr-vellum-deep: #c5b184; /* vellum falling out of the light */
+  --sr-inkbrown: #2f2410; /* ink on vellum */
+  --sr-flame: #ffca6e; /* the lamp's flame */
+  --sr-flame-hi: #fff3cf; /* the flame's white heart */
+  --sr-grad-dim: #7a6330; /* minor graduations on engraved scales */
+  --sr-skydim: #9aa9cb; /* quiet captions on the night; one step brighter than
+     the fusion demo's #93a2c4 so it still clears 4.5:1 inside the
+     half-shadow (measured 4.48 at the demo value, 4.81 here) */
+  /* Spectral leads every Observatory surface; the Scribe's Road stack stays
+     behind it as the fallback. */
+  --font-observatory: 'Spectral', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 [dir='rtl'] { text-align: right; }
